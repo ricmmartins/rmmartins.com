@@ -65,3 +65,12 @@ a:focus-visible,button:focus-visible{outline:3px solid var(--acc);outline-offset
 @media(max-width:640px){.rm-hero{grid-template-columns:1fr;text-align:center;padding:28px 20px 24px}.rm-ph{margin:0 auto}.rm-row{justify-content:center}.rm-hero .social-icons{text-align:center}.rm-grid{grid-template-columns:1fr}.post-title{font-size:30px}.rm-hero h1{font-size:29px}}
 @media(prefers-reduced-motion:reduce){.post-entry,.rm-card,.rm-btn{transition:none}.post-entry:hover,.rm-card:hover{transform:none}}
 :root[data-theme="dark"] .rm-btn.pri,:root[data-theme="dark"] .pagination a,:root[data-theme="dark"] .top-link{color:#0d1620!important}
+/* 404 */
+.rm-404{display:block;text-align:left}
+.rm-404 h1{margin:4px 0 4px}
+.rm-404 .rm-tag{margin:18px 0 0;font:700 13px ui-monospace,Consolas,monospace;letter-spacing:.08em;color:var(--acc)}
+.rm-term{background:var(--code-block-bg);color:#d6e1ec;border-radius:12px;padding:16px 18px;font:14px/1.7 ui-monospace,"Cascadia Mono",Consolas,monospace;overflow-wrap:anywhere}
+.rm-term .p{color:#7fa6c9}.rm-term .e{color:#ff8a7a;font-weight:700}
+.rm-term .cur{animation:rm-blink 1s step-end infinite}@keyframes rm-blink{50%{opacity:0}}
+@media(prefers-reduced-motion:reduce){.rm-term .cur{animation:none}}
+@media(max-width:640px){.rm-404{text-align:left}.rm-404 .rm-row{justify-content:flex-start}}
