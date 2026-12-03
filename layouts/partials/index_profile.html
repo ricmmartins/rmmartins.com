@@ -1,0 +1,36 @@
+{{- /* Home compartilhada pelos dois blogs: cartão de perfil + posts recentes. Textos vêm de site.Params.profileMode e do idioma. */ -}}
+{{- $pt := hasPrefix site.LanguageCode "pt" }}
+{{- with site.Params.profileMode }}
+<section class="rm-hero">
+  {{- with .imageUrl }}<img class="rm-ph" src="{{ . | absURL }}" alt="{{ $.Site.Params.author }}" width="132" height="132">{{ end }}
+  <div>
+    <h1>{{ site.Params.author }}</h1>
+    <p class="rm-role">{{ .role }}</p>
+    <p class="rm-bio">{{ .bio }}</p>
+    <div class="rm-row">
+      {{- range $i, $b := .buttons }}<a class="rm-btn{{ if eq $i 0 }} pri{{ end }}" href="{{ $b.url }}">{{ $b.name }}</a>{{ end }}
+    </div>
+    <div class="social-icons">
+      {{- range site.Params.socialIcons }}
+      <a href="{{ .url }}" target="_blank" rel="noopener noreferrer me" title="{{ .title | default (.name | title) }}" aria-label="{{ .title | default (.name | title) }}">
+        {{- if eq .name "globe" }}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+        {{- else }}{{ partial "svg.html" . }}{{ end -}}
+      </a>
+      {{- end }}
+    </div>
+  </div>
+</section>
+{{- end }}
+{{- $posts := where site.RegularPages "Type" "in" site.Params.mainSections }}
+{{- $posts = where $posts "Params.hiddenInHomeList" "!=" "true" }}
+<div class="rm-h"><h2>{{ if $pt }}Posts recentes{{ else }}Recent posts{{ end }}</h2><a href="{{ "posts/" | relURL }}">{{ if $pt }}Ver todos{{ else }}See all{{ end }} →</a></div>
+<div class="rm-grid">
+  {{- range first 6 $posts }}
+  <a class="rm-card" href="{{ .Permalink }}">
+    {{- with .Params.tags }}<span class="rm-tag">{{ index . 0 }}</span>{{ end }}
+    <b>{{ .Title }}</b>
+    <span class="rm-sum">{{ with .Description }}{{ . }}{{ else }}{{ .Summary | plainify | htmlUnescape | truncate 180 }}{{ end }}</span>
+    <time datetime="{{ .Date.Format "2006-01-02" }}">{{ .Date | time.Format site.Params.DateFormat }} · {{ .ReadingTime }} min</time>
+  </a>
+  {{- end }}
+</div>

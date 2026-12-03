@@ -42,7 +42,7 @@ related:
 params:
   env: production
   title: "Ricardo Martins"
-  description: "Blog about Cloud, Azure, AI and DevOps by Ricardo Martins, Principal Solutions Engineer at Microsoft. Tutorials, guides and best practices."
+  description: "Blog about Cloud, Azure, AI and DevOps by Ricardo Martins, Principal Cloud & AI Solutions Engineer at Microsoft. Tutorials, guides and best practices."
   keywords: [Cloud, Azure, Kubernetes, DevOps, Linux, Docker, AKS, Cloud Architecture, AI, Blog]
   author: "Ricardo Martins"
   images: ["/images/profile.png"]
@@ -92,19 +92,21 @@ params:
     subtitle: |
       Learn. Build. Share.
 
-      Principal Solutions Engineer @ Microsoft.
+      Principal Cloud & AI Solutions Engineer @ Microsoft.
       Writing about infrastructure since 2005, cloud since 2012 and AI since 2024.
       Do things, write about it. We grow when we share!
     imageUrl: "/images/profile.png"
     imageTitle: "Ricardo Martins"
     imageWidth: 150
     imageHeight: 150
+    role: "Principal Cloud & AI Solutions Engineer at Microsoft"
+    bio: "Writing about infrastructure since 2005, cloud since 2012 and AI since 2024. Learn, build, share: we grow when we share."
     buttons:
-      - name: "📝 Posts"
+      - name: "Posts"
         url: "/posts/"
-      - name: "🚀 Projects"
+      - name: "Projects"
         url: "/projects/"
-      - name: "👤 About"
+      - name: "About"
         url: "/about/"
 
   socialIcons:

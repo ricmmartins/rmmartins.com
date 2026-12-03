@@ -1,0 +1,67 @@
+/* Identidade compartilhada: rmmartins.com e ricardomartins.com.br (mesmo arquivo nos dois repositórios) */
+:root{--gap:22px;--content-gap:22px;--nav-width:1100px;--main-width:820px;--radius:16px;
+ --theme:#f4f8fc;--entry:#ffffffd9;--primary:#11263b;--secondary:#4c6176;--tertiary:#d5e1ec;--content:#1c3247;--code-block-bg:#0f1c29;--code-bg:#e8f1fb;--border:#d5e1ec;
+ --acc:#0f5cad;--acc2:#e8f1fb;--glow1:#d7e8fa;--glow2:#dcefe9;--shadow:#0f3b6633}
+:root[data-theme="dark"]{--theme:#0d1620;--entry:#16222ed9;--primary:#e7eef5;--secondary:#9fb1c2;--tertiary:#26384a;--content:#d6e1ec;--code-block-bg:#0a121a;--code-bg:#1a2c3e;--border:#26384a;
+ --acc:#6fb0f5;--acc2:#1a2c3e;--glow1:#173049;--glow2:#12322d;--shadow:#00000080}
+body,.list{background:radial-gradient(1200px 600px at 10% -10%,var(--glow1) 0,transparent 60%),radial-gradient(900px 500px at 110% 100%,var(--glow2) 0,transparent 55%),var(--theme);background-attachment:fixed}
+body{font-family:"Segoe UI",system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif}
+code,pre,.post-tags a,.entry-footer,.post-meta,.mono{font-family:ui-monospace,"Cascadia Mono","IBM Plex Mono",Consolas,monospace}
+a:focus-visible,button:focus-visible{outline:3px solid var(--acc);outline-offset:2px;border-radius:6px}
+
+/* Cabeçalho */
+.header{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--theme) 78%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--border)}
+.nav{padding:0 var(--gap)}.logo a{font-weight:700;letter-spacing:-.01em}
+#menu a{font-weight:500;border-radius:10px;padding:6px 10px}#menu a:hover{background:var(--acc2)}#menu .active{border-bottom:0;background:var(--acc2);color:var(--acc)}
+
+/* Cartões: lista de posts, cabeçalho de páginas e home */
+.post-entry,.first-entry,.rm-hero,.rm-card{background:var(--entry);backdrop-filter:blur(8px);border:1px solid var(--border);border-radius:var(--radius);box-shadow:0 18px 40px -30px var(--shadow)}
+.post-entry{padding:22px 24px;transition:transform .15s,border-color .15s,box-shadow .15s}
+.post-entry:hover{transform:translateY(-2px);border-color:var(--acc);box-shadow:0 16px 30px -18px var(--shadow)}
+.post-entry:active{transform:none}
+.entry-header h2{font-size:21px;line-height:1.3;letter-spacing:-.01em}
+.entry-content{color:var(--secondary);font-size:15.5px}
+.entry-footer{font-size:12.5px;color:var(--secondary);margin-top:10px}
+.page-header h1{font-size:34px;letter-spacing:-.02em}
+.pagination a{border-radius:12px;background:var(--acc)!important;color:#fff!important}
+
+/* Post */
+.post-header{margin-bottom:22px}.post-title{font-size:38px;line-height:1.15;letter-spacing:-.02em}
+.post-meta{font-size:13px;color:var(--secondary)}
+.post-content{font-size:18px;line-height:1.75;color:var(--content)}
+.post-content a{color:var(--acc);box-shadow:none;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px}
+.post-content a:hover{text-decoration-thickness:2px}
+.post-content :not(pre)>code{background:var(--code-bg);border-radius:6px;padding:2px 6px;font-size:.88em}
+.post-content pre,.post-content .highlight pre{border-radius:12px}
+.post-content blockquote{border-inline-start:4px solid var(--acc);background:var(--acc2);border-radius:0 12px 12px 0;padding:12px 18px}
+.post-content img{border-radius:12px}
+.toc{background:var(--entry);border:1px solid var(--border);border-radius:var(--radius)}
+.post-tags a{border-radius:999px;border:1px solid var(--border);background:var(--acc2);color:var(--acc);font-size:12.5px}
+.paginav{border-radius:var(--radius);border:1px solid var(--border);background:var(--entry)}
+.top-link{background:var(--acc);color:#fff}
+
+/* Home */
+.rm-hero{display:grid;grid-template-columns:auto 1fr;gap:28px;align-items:center;padding:34px 34px 30px;margin:10px 0 28px}
+.rm-ph{width:132px;height:132px;border-radius:50%;object-fit:cover;border:4px solid var(--entry);box-shadow:0 0 0 3px var(--acc),0 12px 30px -12px var(--shadow)}
+.rm-hero h1{margin:0 0 4px;font-size:34px;line-height:1.15;letter-spacing:-.02em}
+.rm-role{margin:0;color:var(--acc);font-weight:600}
+.rm-bio{margin:12px 0 18px;color:var(--secondary);max-width:60ch}
+.rm-row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.rm-btn{display:inline-flex;align-items:center;gap:8px;padding:9px 16px;border-radius:12px;border:1px solid var(--border);color:var(--primary);font-weight:600;font-size:15px;background:transparent;transition:background .15s,border-color .15s}
+.rm-btn:hover{border-color:var(--acc);background:var(--acc2)}.rm-btn.pri{background:var(--acc);border-color:var(--acc);color:#fff}.rm-btn.pri:hover{filter:brightness(1.08)}
+.rm-hero .social-icons{padding:0;margin-top:14px;text-align:left}
+.rm-hero .social-icons a{display:inline-grid;place-items:center;width:42px;height:42px;border-radius:12px;border:1px solid var(--border);margin:0 6px 6px 0;padding:0}
+.rm-hero .social-icons a:hover{background:var(--primary);color:var(--theme);border-color:var(--primary)}
+.rm-hero .social-icons svg{height:20px;width:20px}
+.rm-h{display:flex;justify-content:space-between;align-items:baseline;margin:6px 2px 14px}
+.rm-h h2{margin:0;font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--secondary)}
+.rm-h a{color:var(--acc);font-weight:600;font-size:15px}
+.rm-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-bottom:28px}
+.rm-card{display:flex;flex-direction:column;gap:8px;padding:20px 20px 18px;color:inherit;transition:transform .15s,border-color .15s}
+.rm-card:hover{transform:translateY(-2px);border-color:var(--acc)}
+.rm-card .rm-tag{font:600 11.5px/1 ui-monospace,"Cascadia Mono",Consolas,monospace;letter-spacing:.06em;text-transform:uppercase;color:var(--acc)}
+.rm-card b{font-size:18px;line-height:1.3}.rm-card span.rm-sum{font-size:14.5px;color:var(--secondary);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.rm-card time{margin-top:auto;font:500 12.5px ui-monospace,Consolas,monospace;color:var(--secondary)}
+@media(max-width:640px){.rm-hero{grid-template-columns:1fr;text-align:center;padding:28px 20px 24px}.rm-ph{margin:0 auto}.rm-row{justify-content:center}.rm-hero .social-icons{text-align:center}.rm-grid{grid-template-columns:1fr}.post-title{font-size:30px}.rm-hero h1{font-size:29px}}
+@media(prefers-reduced-motion:reduce){.post-entry,.rm-card,.rm-btn{transition:none}.post-entry:hover,.rm-card:hover{transform:none}}
+:root[data-theme="dark"] .rm-btn.pri,:root[data-theme="dark"] .pagination a,:root[data-theme="dark"] .top-link{color:#0d1620!important}

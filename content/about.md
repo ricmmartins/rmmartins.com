@@ -34,7 +34,7 @@ Over time, I realized that the real magic happens when you bridge the gap betwee
 
 ### Career overview (Highlights)
 
-* Principal Cloud Solution Architect, Microsoft (Apr 2024 – Present)
+* Principal Cloud & AI Solutions Engineer, Microsoft (Apr 2024 – Present)
 * Senior OpenShift Black Belt, Red Hat (2023–2024)
 * Azure FastTrack Engineer, Microsoft (2019–2023)
 * Azure Technical Trainer, Microsoft US (2019)
