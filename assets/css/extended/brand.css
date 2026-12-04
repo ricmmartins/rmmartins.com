@@ -68,7 +68,7 @@ mark{background:linear-gradient(transparent 58%,var(--hl) 58%);color:inherit;pad
 .rs-off *{animation-play-state:paused!important}
 .rs-body{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:64px;padding:26px 0 30px}
 .rs-lab{font:800 13px "Nunito Sans",system-ui,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:var(--pink);margin:0 0 14px}
-.rs-side .rs-lab{margin-top:30px}.rs-side .rs-lab:first-child{margin-top:0}
+.rs-side .rs-lab{margin-top:30px}.rs-side .rs-lab:first-child{margin-top:0}h2.rs-lab{line-height:1.4}
 .rs-post{display:block;padding:4px 0 26px;margin-bottom:22px;border-bottom:2px dashed var(--border)}
 .rs-meta{display:flex;flex-wrap:wrap;gap:10px;align-items:center;font-size:13px;color:var(--secondary);font-weight:600}
 .rs-meta i{font-style:normal;font-weight:800;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--teal);background:var(--teal2);padding:2px 8px;border-radius:6px}

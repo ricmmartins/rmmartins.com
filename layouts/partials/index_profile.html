@@ -19,7 +19,7 @@
 </section>
 <section class="rs-body">
   <div class="rs-main">
-    <p class="rs-lab">{{ if $pt }}Artigos e tutoriais{{ else }}Articles and tutorials{{ end }}</p>
+    <h2 class="rs-lab">{{ if $pt }}Artigos e tutoriais{{ else }}Articles and tutorials{{ end }}</h2>
     {{- $posts := where site.RegularPages "Type" "in" site.Params.mainSections }}
     {{- $posts = where $posts "Params.hiddenInHomeList" "!=" "true" }}
     {{- range first 6 $posts }}
@@ -33,18 +33,18 @@
     <a class="rs-btn" href="{{ "posts/" | relURL }}">{{ if $pt }}Ver todos os posts{{ else }}See all posts{{ end }} →</a>
   </div>
   <aside class="rs-side">
-    <p class="rs-lab">{{ if $pt }}Explore por tema{{ else }}Browse by topic{{ end }}</p>
+    <h2 class="rs-lab">{{ if $pt }}Explore por tema{{ else }}Browse by topic{{ end }}</h2>
     <div class="rs-chips">
       {{- range first 12 site.Taxonomies.tags.ByCount }}<a href="{{ .Page.RelPermalink }}">{{ $n := .Page.Title }}{{ if le (len .Name) 4 }}{{ $n = upper .Name }}{{ end }}{{ $n = replaceRE `^Ai\b` "AI" $n }}{{ $n = replaceRE `\bOpenai\b` "OpenAI" $n }}{{ $n }}</a>{{ end }}
       <a class="more" href="{{ "tags/" | relURL }}">{{ if $pt }}Todas{{ else }}All{{ end }} →</a>
     </div>
     {{- range site.Params.projects }}
-    <p class="rs-lab">{{ .group }}</p>
+    <h2 class="rs-lab">{{ .group }}</h2>
     <ul class="rs-proj">
       {{- range .items }}<li><a href="{{ .url }}" target="_blank" rel="noopener"><b>{{ .name }}</b><span>{{ .note }}</span></a></li>{{ end }}
     </ul>
     {{- end }}
-    <p class="rs-lab">{{ if $pt }}Me encontre{{ else }}Elsewhere{{ end }}</p>
+    <h2 class="rs-lab">{{ if $pt }}Me encontre{{ else }}Elsewhere{{ end }}</h2>
     <div class="social-icons rs-social">
       {{- range site.Params.socialIcons }}
       <a href="{{ .url }}" target="_blank" rel="noopener noreferrer me" title="{{ .title | default (.name | title) }}" aria-label="{{ .title | default (.name | title) }}">

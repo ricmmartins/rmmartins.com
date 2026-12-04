@@ -42,10 +42,10 @@ related:
 params:
   env: production
   title: "Ricardo Martins"
-  description: "Blog about Cloud, Azure, AI and DevOps by Ricardo Martins, Principal Cloud & AI Solutions Engineer at Microsoft. Tutorials, guides and best practices."
+  description: "Hands-on guides on AI infrastructure, Azure, Kubernetes, DevOps and SRE by Ricardo Martins, Principal Cloud & AI Solutions Engineer at Microsoft."
   keywords: [Cloud, Azure, Kubernetes, DevOps, Linux, Docker, AKS, Cloud Architecture, AI, Blog]
   author: "Ricardo Martins"
-  images: ["/images/profile.png"]
+  images: ["/images/og-card.png"]
   DateFormat: "January 2, 2006"
   defaultTheme: auto
   disableThemeToggle: false
@@ -142,10 +142,6 @@ params:
       url: "https://linkedin.com/in/ricmmartins"
     - name: github
       url: "https://github.com/ricmmartins"
-    - name: x
-      url: "https://x.com/ricmmartins"
-    - name: instagram
-      url: "https://www.instagram.com/ricardommartins"
     - name: link
       title: "Publications"
       url: "https://github.com/ricmmartins/activitylog"

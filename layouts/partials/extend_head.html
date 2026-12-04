@@ -1,7 +1,7 @@
 {{- /* Fonte da identidade visual (Nunito Sans) */ -}}
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito+Sans:opsz,wght@6..12,400;6..12,600;6..12,700;6..12,800;6..12,900&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito+Sans:opsz,wght@6..12,400;6..12,600;6..12,700;6..12,800&display=swap">
 {{- if hugo.IsProduction }}
 <!-- Google tag (gtag.js) -->
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-JZ60L765HR"></script>
@@ -15,11 +15,9 @@
 
 {{- /* Hreflang tags for multilingual SEO (EN ↔ PT) */ -}}
 {{- if .IsHome }}
-<link rel="alternate" hreflang="en" href="https://rmmartins.com/" />
 <link rel="alternate" hreflang="pt-BR" href="https://ricardomartins.com.br/" />
 <link rel="alternate" hreflang="x-default" href="https://rmmartins.com/" />
 {{- else if .Params.translationKey }}
-<link rel="alternate" hreflang="en" href="{{ .Permalink }}" />
 <link rel="alternate" hreflang="pt-BR" href="https://ricardomartins.com.br/{{ .Params.translationKey }}/" />
 <link rel="alternate" hreflang="x-default" href="{{ .Permalink }}" />
 {{- end }}
@@ -38,23 +36,19 @@
   },
   "url": "https://rmmartins.com",
   "image": "https://rmmartins.com/images/profile.png",
-  "description": "Blog about Cloud Architecture, Azure, Kubernetes, DevOps and AI by Ricardo Martins.",
+  "description": "Hands-on guides on AI infrastructure, Azure, Kubernetes, DevOps and SRE.",
   "sameAs": [
     "https://linkedin.com/in/ricmmartins",
     "https://github.com/ricmmartins",
     "https://x.com/ricmmartins",
     "https://ricardomartins.com.br"
   ],
-  "knowsAbout": [
-    "Microsoft Azure",
-    "Cloud Computing",
-    "Kubernetes",
-    "DevOps",
-    "Linux",
-    "Docker",
-    "Infrastructure as Code",
-    "Artificial Intelligence"
-  ]
+  "knowsAbout": ["AI Infrastructure", "Microsoft Azure", "Cloud Computing", "Kubernetes", "DevOps", "Site Reliability Engineering", "Linux", "Infrastructure as Code", "Artificial Intelligence"]
 }
+</script>
+{{- end }}
+{{- if .IsHome }}
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"WebSite","name":"Ricardo Martins","url":"https://rmmartins.com/","inLanguage":"en-US","description":{{ site.Params.description | jsonify | safeJS }},"author":{"@type":"Person","name":"Ricardo Martins","url":"https://rmmartins.com/"}}
 </script>
 {{- end }}

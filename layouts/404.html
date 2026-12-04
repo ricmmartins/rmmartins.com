@@ -18,7 +18,7 @@
 </section>
 <section class="rs-body rs-404b">
   <div class="rs-main">
-    <p class="rs-lab">{{ if $pt }}Enquanto isso, posts recentes{{ else }}Meanwhile, recent posts{{ end }}</p>
+    <h2 class="rs-lab">{{ if $pt }}Enquanto isso, posts recentes{{ else }}Meanwhile, recent posts{{ end }}</h2>
     {{- $posts := where site.RegularPages "Type" "in" site.Params.mainSections }}
     {{- range first 4 $posts }}
     <a class="rs-post" href="{{ .Permalink }}">
@@ -28,7 +28,7 @@
     {{- end }}
   </div>
   <aside class="rs-side">
-    <p class="rs-lab">{{ if $pt }}Explore por tema{{ else }}Browse by topic{{ end }}</p>
+    <h2 class="rs-lab">{{ if $pt }}Explore por tema{{ else }}Browse by topic{{ end }}</h2>
     <div class="rs-chips">
       {{- range first 10 site.Taxonomies.tags.ByCount }}<a href="{{ .Page.RelPermalink }}">{{ $n := .Page.Title }}{{ if le (len .Name) 4 }}{{ $n = upper .Name }}{{ end }}{{ $n = replaceRE `^Ai\b` "AI" $n }}{{ $n = replaceRE `\bOpenai\b` "OpenAI" $n }}{{ $n }}</a>{{ end }}
     </div>
