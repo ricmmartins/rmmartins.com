@@ -1,16 +1,50 @@
-{{- /* Home compartilhada pelos dois blogs: cartão de perfil + posts recentes. Textos vêm de site.Params.profileMode e do idioma. */ -}}
+{{- /* Home compartilhada pelos dois blogs (mesmo arquivo). Textos vêm de site.Params.profileMode, site.Params.projects e do idioma. */ -}}
 {{- $pt := hasPrefix site.LanguageCode "pt" }}
-{{- with site.Params.profileMode }}
-<section class="rm-hero">
-  {{- with .imageUrl }}<img class="rm-ph" src="{{ . | absURL }}" alt="{{ $.Site.Params.author }}" width="132" height="132">{{ end }}
-  <div>
-    <h1>{{ site.Params.author }}</h1>
-    <p class="rm-role">{{ .role }}</p>
-    <p class="rm-bio">{{ .bio }}</p>
-    <div class="rm-row">
-      {{- range $i, $b := .buttons }}<a class="rm-btn{{ if eq $i 0 }} pri{{ end }}" href="{{ $b.url }}">{{ $b.name }}</a>{{ end }}
+{{- $p := site.Params.profileMode }}
+<div class="rs-home">
+<section class="rs-hero">
+  <div class="rs-intro">
+    <h1>{{ $p.headline | safeHTML }}</h1>
+    <p class="rs-lead">{{ $p.bio }}</p>
+    <div class="rs-me">
+      {{- with $p.imageUrl }}<img src="{{ . | absURL }}" alt="" width="56" height="56">{{ end }}
+      <div><b>{{ site.Params.author }}</b><span>{{ $p.role }}</span></div>
     </div>
-    <div class="social-icons">
+    <div class="rs-btns">
+      {{- range $i, $b := $p.buttons }}<a class="rs-btn{{ if eq $i 0 }} pri{{ end }}" href="{{ $b.url }}">{{ $b.name }}</a>{{ end }}
+    </div>
+  </div>
+  <div class="rs-art">{{ partial "rm-scene.html" . }}</div>
+</section>
+<section class="rs-body">
+  <div class="rs-main">
+    <p class="rs-lab">{{ if $pt }}Artigos e tutoriais{{ else }}Articles and tutorials{{ end }}</p>
+    {{- $posts := where site.RegularPages "Type" "in" site.Params.mainSections }}
+    {{- $posts = where $posts "Params.hiddenInHomeList" "!=" "true" }}
+    {{- range first 6 $posts }}
+    <a class="rs-post" href="{{ .Permalink }}">
+      <span class="rs-meta">{{ with .Params.tags }}<i>{{ index . 0 }}</i>{{ end }}<time datetime="{{ .Date.Format "2006-01-02" }}">{{ .Date | time.Format site.Params.DateFormat }} · {{ .ReadingTime }} min</time></span>
+      <h3>{{ .Title }}</h3>
+      <p>{{ with .Description }}{{ . }}{{ else }}{{ .Summary | plainify | htmlUnescape | truncate 200 }}{{ end }}</p>
+      <span class="rs-rm">{{ if $pt }}Ler mais{{ else }}Read more{{ end }} →</span>
+    </a>
+    {{- end }}
+    <a class="rs-btn" href="{{ "posts/" | relURL }}">{{ if $pt }}Ver todos os posts{{ else }}See all posts{{ end }} →</a>
+  </div>
+  <aside class="rs-side">
+    <p class="rs-lab">{{ if $pt }}Explore por tema{{ else }}Browse by topic{{ end }}</p>
+    <div class="rs-chips">
+      {{- range first 12 site.Taxonomies.tags.ByCount }}<a href="{{ .Page.RelPermalink }}">{{ $n := .Page.Title }}{{ if le (len .Name) 4 }}{{ $n = upper .Name }}{{ end }}{{ $n = replaceRE `^Ai\b` "AI" $n }}{{ $n = replaceRE `\bOpenai\b` "OpenAI" $n }}{{ $n }}</a>{{ end }}
+      <a class="more" href="{{ "tags/" | relURL }}">{{ if $pt }}Todas{{ else }}All{{ end }} →</a>
+    </div>
+    {{- range site.Params.projects }}
+    <p class="rs-lab">{{ .group }}</p>
+    <ul class="rs-proj">
+      {{- range .items }}<li><a href="{{ .url }}" target="_blank" rel="noopener"><b>{{ .name }}</b><span>{{ .note }}</span></a></li>{{ end }}
+    </ul>
+    {{- end }}
+    <p class="rs-lab">{{ if $pt }}Me encontre{{ else }}Elsewhere{{ end }}</p>
+    <div class="social-icons rs-social">
       {{- range site.Params.socialIcons }}
       <a href="{{ .url }}" target="_blank" rel="noopener noreferrer me" title="{{ .title | default (.name | title) }}" aria-label="{{ .title | default (.name | title) }}">
         {{- if eq .name "globe" }}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
@@ -18,19 +52,7 @@
       </a>
       {{- end }}
     </div>
-  </div>
+  </aside>
 </section>
-{{- end }}
-{{- $posts := where site.RegularPages "Type" "in" site.Params.mainSections }}
-{{- $posts = where $posts "Params.hiddenInHomeList" "!=" "true" }}
-<div class="rm-h"><h2>{{ if $pt }}Posts recentes{{ else }}Recent posts{{ end }}</h2><a href="{{ "posts/" | relURL }}">{{ if $pt }}Ver todos{{ else }}See all{{ end }} →</a></div>
-<div class="rm-grid">
-  {{- range first 6 $posts }}
-  <a class="rm-card" href="{{ .Permalink }}">
-    {{- with .Params.tags }}<span class="rm-tag">{{ index . 0 }}</span>{{ end }}
-    <b>{{ .Title }}</b>
-    <span class="rm-sum">{{ with .Description }}{{ . }}{{ else }}{{ .Summary | plainify | htmlUnescape | truncate 180 }}{{ end }}</span>
-    <time datetime="{{ .Date.Format "2006-01-02" }}">{{ .Date | time.Format site.Params.DateFormat }} · {{ .ReadingTime }} min</time>
-  </a>
-  {{- end }}
 </div>
+{{ partial "rm-scene-js.html" . }}

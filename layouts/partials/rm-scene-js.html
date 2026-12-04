@@ -1,0 +1,12 @@
+{{- /* Pausa as animações da cena quando ela sai da tela. Mesmo arquivo nos dois blogs. */ -}}
+<script>
+(function(){
+  var s=document.querySelectorAll('.rs-scene');
+  if(!s.length||!('IntersectionObserver' in window))return;
+  var io=new IntersectionObserver(function(es){es.forEach(function(e){
+    var v=e.target;v.classList.toggle('rs-off',!e.isIntersecting);
+    try{e.isIntersecting?v.unpauseAnimations():v.pauseAnimations()}catch(_){}
+  })});
+  s.forEach(function(v){io.observe(v)});
+})();
+</script>

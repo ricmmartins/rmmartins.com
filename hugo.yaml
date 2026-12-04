@@ -99,6 +99,7 @@ params:
     imageTitle: "Ricardo Martins"
     imageWidth: 150
     imageHeight: 150
+    headline: "Learn, build and <mark>share</mark> AI infrastructure."
     role: "Principal Cloud & AI Solutions Engineer at Microsoft"
     bio: "Writing about infrastructure since 2005, cloud since 2012 and AI since 2024. Learn, build, share: we grow when we share."
     buttons:
@@ -108,6 +109,32 @@ params:
         url: "/projects/"
       - name: "About"
         url: "/about/"
+
+  projects:
+    - group: "Books and guides"
+      items:
+        - { name: "AI Infra Visual", note: "Interactive guide, 26 animated lessons", url: "https://ricmmartins.github.io/ai-infra-visual/" }
+        - { name: "AI for Infra", note: "AI handbook for infrastructure engineers", url: "https://github.com/ricmmartins/ai-for-infra-pros" }
+        - { name: "AI for Architects", note: "AI system design for architects", url: "https://github.com/ricmmartins/ai-infrastructure-for-architects" }
+        - { name: "From Server to Cluster", note: "Kubernetes for Linux pros", url: "https://fromservertocluster.com" }
+        - { name: "Azure Governance Made Simple", note: "30 chapters on governance at scale", url: "https://azgovernance.com" }
+        - { name: "AKS Learning", note: "From zero to production on AKS", url: "https://aks-learning.github.io/" }
+        - { name: "Azure Digital Natives Guide", note: "Checklist for startups on Azure", url: "https://azdnguide.com" }
+    - group: "Labs and tools"
+      items:
+        - { name: "K8s Hackathon", note: "20 challenges, CKA + CKAD + CKS", url: "https://k8shackathon.com" }
+        - { name: "Linux Hackathon", note: "The first Linux hackathon by Microsoft", url: "https://linuxhackathon.com" }
+        - { name: "Azure Cert Prep", note: "327 hands-on challenges, 5 exams", url: "https://azurecertprep.github.io/" }
+        - { name: "PTU Calculator", note: "PAYGO vs PTU for Azure OpenAI", url: "https://ptucalc.com" }
+        - { name: "Startup-Scale Landing Zone", note: "Azure landing zone in under 1 hour", url: "https://startupscalelanding.zone" }
+        - { name: "Azure SRE Agent Skills", note: "8 proactive operations skills", url: "https://github.com/ricmmartins/azure-sre-agent-skills" }
+        - { name: "Azure Service Health to Slack", note: "One Slack message per incident", url: "https://github.com/ricmmartins/azure-service-health-slack-bot" }
+    - group: "News and newsletters"
+      items:
+        - { name: "Decode the Stack", note: "Daily tech briefing with a podcast", url: "https://decodethestack.com/" }
+        - { name: "Decodifica.Tech", note: "Daily tech news in Portuguese", url: "https://decodifica.tech" }
+        - { name: "AKS Newsletter", note: "Monthly AKS updates", url: "https://aksnewsletter.com" }
+        - { name: "Azure Feed", note: "Daily Azure blog aggregator", url: "https://azurefeed.news" }
 
   socialIcons:
     - name: linkedin

@@ -1,31 +1,39 @@
 {{- define "main" }}
-{{- /* 404 compartilhada pelos dois blogs; estilos em assets/css/extended/brand.css */ -}}
+{{- /* 404 compartilhada pelos dois blogs (mesmo arquivo); estilos em assets/css/extended/brand.css */ -}}
 {{- $pt := hasPrefix site.LanguageCode "pt" }}
-<section class="rm-hero rm-404">
-  <div class="rm-term" aria-hidden="true">
-    <span class="p">ricardo@blog:~$</span> <b>curl</b> -I {{ site.BaseURL }}…<br>
-    <span class="e">HTTP/1.1 404 Not Found</span><br>
-    <span class="p">ricardo@blog:~$</span> <span class="cur">_</span>
+<div class="rs-home">
+<section class="rs-hero rs-404">
+  <div class="rs-intro">
+    <span class="rs-pill"><i></i>HTTP 404</span>
+    <h1>{{ if $pt }}Puxaram o <mark>cabo</mark> desta página.{{ else }}Someone <mark>unplugged</mark> this page.{{ end }}</h1>
+    <p class="rs-lead">{{ if $pt }}O endereço não existe, mudou de lugar ou nunca existiu. Nenhum alerta disparou por isso: escolha um caminho abaixo.{{ else }}The address doesn't exist, moved, or never existed. No pager went off for this one: pick a path below.{{ end }}</p>
+    <div class="rs-btns">
+      <a class="rs-btn pri" href="{{ "/" | relURL }}">{{ if $pt }}Página inicial{{ else }}Home{{ end }}</a>
+      <a class="rs-btn" href="{{ (cond $pt "busca/" "search/") | relURL }}">{{ if $pt }}Buscar{{ else }}Search{{ end }}</a>
+      <a class="rs-btn" href="{{ "posts/" | relURL }}">{{ if $pt }}Todos os posts{{ else }}All posts{{ end }}</a>
+      <a class="rs-btn" href="{{ (cond $pt "sobre/" "about/") | relURL }}">{{ if $pt }}Sobre{{ else }}About{{ end }}</a>
+    </div>
   </div>
-  <p class="rm-tag">404</p>
-  <h1>{{ if $pt }}Essa página não existe{{ else }}This page doesn't exist{{ end }}</h1>
-  <p class="rm-bio">{{ if $pt }}Talvez ela tenha mudado de endereço, ou nunca tenha existido. Tente um destes caminhos:{{ else }}Maybe it moved, or maybe it never existed. Try one of these:{{ end }}</p>
-  <div class="rm-row">
-    <a class="rm-btn pri" href="{{ "/" | relURL }}">{{ if $pt }}Página inicial{{ else }}Home{{ end }}</a>
-    <a class="rm-btn" href="{{ (cond $pt "busca/" "search/") | relURL }}">{{ if $pt }}Buscar{{ else }}Search{{ end }}</a>
-    <a class="rm-btn" href="{{ "posts/" | relURL }}">{{ if $pt }}Todos os posts{{ else }}All posts{{ end }}</a>
-    <a class="rm-btn" href="{{ (cond $pt "sobre/" "about/") | relURL }}">{{ if $pt }}Sobre{{ else }}About{{ end }}</a>
-  </div>
+  <div class="rs-art">{{ partial "rm-scene-404.html" . }}</div>
 </section>
-{{- $posts := where site.RegularPages "Type" "in" site.Params.mainSections }}
-<div class="rm-h"><h2>{{ if $pt }}Posts recentes{{ else }}Recent posts{{ end }}</h2><a href="{{ "posts/" | relURL }}">{{ if $pt }}Ver todos{{ else }}See all{{ end }} →</a></div>
-<div class="rm-grid">
-  {{- range first 4 $posts }}
-  <a class="rm-card" href="{{ .Permalink }}">
-    {{- with .Params.tags }}<span class="rm-tag">{{ index . 0 }}</span>{{ end }}
-    <b>{{ .Title }}</b>
-    <time datetime="{{ .Date.Format "2006-01-02" }}">{{ .Date | time.Format site.Params.DateFormat }} · {{ .ReadingTime }} min</time>
-  </a>
-  {{- end }}
+<section class="rs-body rs-404b">
+  <div class="rs-main">
+    <p class="rs-lab">{{ if $pt }}Enquanto isso, posts recentes{{ else }}Meanwhile, recent posts{{ end }}</p>
+    {{- $posts := where site.RegularPages "Type" "in" site.Params.mainSections }}
+    {{- range first 4 $posts }}
+    <a class="rs-post" href="{{ .Permalink }}">
+      <span class="rs-meta">{{ with .Params.tags }}<i>{{ index . 0 }}</i>{{ end }}<time datetime="{{ .Date.Format "2006-01-02" }}">{{ .Date | time.Format site.Params.DateFormat }}</time></span>
+      <h3>{{ .Title }}</h3>
+    </a>
+    {{- end }}
+  </div>
+  <aside class="rs-side">
+    <p class="rs-lab">{{ if $pt }}Explore por tema{{ else }}Browse by topic{{ end }}</p>
+    <div class="rs-chips">
+      {{- range first 10 site.Taxonomies.tags.ByCount }}<a href="{{ .Page.RelPermalink }}">{{ $n := .Page.Title }}{{ if le (len .Name) 4 }}{{ $n = upper .Name }}{{ end }}{{ $n = replaceRE `^Ai\b` "AI" $n }}{{ $n = replaceRE `\bOpenai\b` "OpenAI" $n }}{{ $n }}</a>{{ end }}
+    </div>
+  </aside>
+</section>
 </div>
+{{ partial "rm-scene-js.html" . }}
 {{- end }}
