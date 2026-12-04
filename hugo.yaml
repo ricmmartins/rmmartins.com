@@ -78,10 +78,10 @@ params:
   tocopen: false
 
   assets:
-    favicon: "/favicon.ico"
-    favicon16x16: "/favicon-16x16.png"
-    favicon32x32: "/favicon-32x32.png"
-    apple_touch_icon: "/apple-touch-icon.png"
+    favicon: "/favicon.ico?v=3"
+    favicon16x16: "/favicon-16x16.png?v=3"
+    favicon32x32: "/favicon-32x32.png?v=3"
+    apple_touch_icon: "/apple-touch-icon.png?v=3"
 
   label:
     text: "Ricardo Martins"
@@ -99,9 +99,10 @@ params:
     imageTitle: "Ricardo Martins"
     imageWidth: 150
     imageHeight: 150
-    headline: "Learn, build and <mark>share</mark> AI infrastructure."
+    headline: "Learn. Build. <mark>Share.</mark>"
+    tagline: "AI infrastructure, explained hands-on."
     role: "Principal Cloud & AI Solutions Engineer at Microsoft"
-    bio: "Writing about infrastructure since 2005, cloud since 2012 and AI since 2024. Learn, build, share: we grow when we share."
+    bio: "Writing about infrastructure since 2005, cloud since 2012 and AI since 2024. We grow when we share."
     buttons:
       - name: "Posts"
         url: "/posts/"

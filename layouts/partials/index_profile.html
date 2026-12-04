@@ -5,6 +5,7 @@
 <section class="rs-hero">
   <div class="rs-intro">
     <h1>{{ $p.headline | safeHTML }}</h1>
+    {{- with $p.tagline }}<p class="rs-tagline">{{ . }}</p>{{ end }}
     <p class="rs-lead">{{ $p.bio }}</p>
     <div class="rs-me">
       {{- with $p.imageUrl }}<img src="{{ . | absURL }}" alt="" width="56" height="56">{{ end }}

@@ -58,6 +58,7 @@ mark{background:linear-gradient(transparent 58%,var(--hl) 58%);color:inherit;pad
 .main:has(.rs-home){max-width:calc(var(--nav-width) + var(--gap)*2)}
 .rs-hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,560px);gap:28px;align-items:center;padding:8px 0 24px}
 .rs-hero h1{font-size:54px;line-height:1.08;font-weight:800;letter-spacing:-.025em;color:var(--primary);margin:0 0 16px}
+.rs-tagline{font-size:24px;line-height:1.3;font-weight:800;color:var(--acc);margin:0 0 14px;letter-spacing:-.01em}
 .rs-lead{font-size:19px;line-height:1.6;color:var(--secondary);max-width:40ch;margin:0}
 .rs-me{display:flex;gap:12px;align-items:center;margin-top:22px}
 .rs-me img{width:56px;height:56px;border-radius:50%;object-fit:cover;border:3px solid var(--entry);box-shadow:0 0 0 2px var(--primary),3px 3px 0 2px var(--primary)}
@@ -94,7 +95,7 @@ mark{background:linear-gradient(transparent 58%,var(--hl) 58%);color:inherit;pad
 
 @media(max-width:900px){
  .rs-hero{grid-template-columns:1fr;gap:6px}.rs-art{max-width:520px;width:100%;margin:0 auto}
- .rs-hero h1{font-size:40px}.rs-lead{font-size:17.5px}
+ .rs-hero h1{font-size:40px}.rs-tagline{font-size:20px}.rs-lead{font-size:17.5px}
  .rs-body{grid-template-columns:1fr;gap:20px}
  .post-title{font-size:31px}}
 @media(max-width:480px){.rs-hero h1{font-size:34px}.rs-post h3{font-size:20px}}
