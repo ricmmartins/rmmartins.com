@@ -18,8 +18,9 @@ Born in Niterói, Brazil, on December 31, 1984.
 
 ### What do I do?
 
-**I'm an IT professional with 20+ years of experience**, working across infrastructure, DevOps, and cloud computing. My focus areas include:
+**I'm an IT professional with 20+ years of experience**, working across infrastructure, DevOps, cloud computing, and AI. My focus areas include:
 
+* AI Infrastructure
 * Customer onboarding & content development
 * Cloud Architecture & Operations
 * Kubernetes and AKS
