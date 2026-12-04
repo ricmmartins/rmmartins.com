@@ -50,15 +50,12 @@ params:
   defaultTheme: auto
   disableThemeToggle: false
 
-  social:
-    twitter: "ricmmartins"
 
   schema:
     publisherType: "Person"
     sameAs:
       - "https://linkedin.com/in/ricmmartins"
       - "https://github.com/ricmmartins"
-      - "https://x.com/ricmmartins"
       - "https://ricardomartins.com.br"
 
   ShowReadingTime: true
