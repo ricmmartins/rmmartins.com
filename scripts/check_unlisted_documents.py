@@ -49,12 +49,25 @@ class DocumentParser(HTMLParser):
 
 
 def check():
-    for slug in ("nvidia", "nvis", "nvida"):
+    profile = PUBLIC / "nvidia" / "index.html"
+    profile_parser = DocumentParser()
+    profile_html = profile.read_text(encoding="utf-8")
+    profile_parser.feed(profile_html)
+    assert {"noindex", "nofollow", "nosnippet"} <= profile_parser.robots, profile
+    assert {"download-pdf", "slide-1", "slide-9"} <= profile_parser.ids, profile
+    assert profile_html.count('class="slide') == 9, profile
+    embedded_profile = base64.b64decode(profile_parser.pdf_data.strip(), validate=True)
+    assert embedded_profile.startswith(b"%PDF-"), profile
+    assert len(embedded_profile) > 10000, profile
+    assert {"https://rmmartins.com/projects", "https://github.com/ricmmartins/activitylog"} <= profile_parser.links, profile
+    for private_name in ("interview-guide", "speaker-notes", "private-package", "PDF_EMBED_PENDING</script>"):
+        assert private_name not in profile_html, private_name
+    for slug in ("nvis", "nvida"):
         assert not (PUBLIC / slug).exists(), f"Retired page still published: {slug}"
         assert not (PUBLIC / f"{slug}.html").exists(), slug
     for filename in ("nvis.pdf", "ricardo-nvidia.pdf"):
         assert not (ROOT / "assets" / "documents" / filename).exists(), filename
-    page_paths = set()
+    page_paths = {profile}
     for slug, (filename, download_name) in DOCUMENTS.items():
         page = PUBLIC / slug / "index.html"
         page_paths.add(page)
@@ -96,7 +109,7 @@ def check():
             ".html", ".xml", ".json", ".txt"
         }:
             text = path.read_text(encoding="utf-8")
-            for slug in DOCUMENTS:
+            for slug in (*DOCUMENTS, "nvidia"):
                 assert not re.search(
                     rf"(?<![\w./:-])(?:https://rmmartins\.com)?/{re.escape(slug)}(?:/|[\"'<>\s?#]|$)",
                     text,
