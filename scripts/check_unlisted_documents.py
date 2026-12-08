@@ -51,8 +51,8 @@ def check():
     profile_html = profile.read_text(encoding="utf-8")
     profile_parser.feed(profile_html)
     assert {"noindex", "nofollow", "nosnippet"} <= profile_parser.robots, profile
-    assert {"download-pdf", "slide-1", "slide-12"} <= profile_parser.ids, profile
-    assert profile_html.count('class="slide') == 12, profile
+    assert {"download-pdf", "slide-1", "slide-11"} <= profile_parser.ids, profile
+    assert profile_html.count('class="slide') == 11, profile
     embedded_profile = base64.b64decode(profile_parser.pdf_data.strip(), validate=True)
     assert embedded_profile.startswith(b"%PDF-"), profile
     assert len(embedded_profile) > 10000, profile
