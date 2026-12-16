@@ -5,7 +5,7 @@ description: "Open-source projects, official publications, study guides, tools a
 layout: "single"
 summary: "Projects, publications and open-source contributions"
 date: 2024-01-01
-lastmod: 2026-12-14
+lastmod: 2026-12-16
 ShowToc: true
 ShowBreadCrumbs: false
 ---
@@ -20,6 +20,7 @@ The complete and always updated log is on the [Activity Log](https://github.com/
 
 | Project | Description | Link |
 |---------|-------------|------|
+| onduty | Read-only Linux server diagnostics in a single binary. Evidence-backed findings, suggested next steps and optional AI explanations, with offline mode | [opsonduty.github.io](https://opsonduty.github.io/) · [GitHub](https://github.com/opsonduty/onduty) |
 | AKS Learning | From zero to production on Azure Kubernetes Service. Covers networking, security, observability, scaling, GitOps, AI/ML workloads and best practices | [aks-learning.github.io](https://aks-learning.github.io/) |
 | Decodifica.Tech | Daily technology news digest in Brazilian Portuguese, curated from international sources. Cloud, AI, DevOps, security and software engineering — with a daily podcast on Spotify | [decodifica.tech](https://decodifica.tech) |
 | Decode the Stack | Daily technology briefing in English, combining curated international sources, AI-assisted analysis and links to original reporting. Covers cloud, AI, DevOps, security and software engineering, with a three-host podcast on the site and Spotify. Sister project to Decodifica.Tech, with independently generated editions rather than translations | [decodethestack.com](https://decodethestack.com/) |
