@@ -57,6 +57,7 @@ A five-part series on choosing models and services for AI applications on Azure,
 5. [AI on Azure: when you own the infrastructure](https://techcommunity.microsoft.com/blog/startupsatmicrosoftblog/ai-on-azure-when-you-own-the-infrastructure/4569089)
 
 **AI Infrastructure**
+- [Your AI feature will hit Azure OpenAI 429s in week one](https://techcommunity.microsoft.com/blog/startupsatmicrosoftblog/your-ai-feature-will-hit-azure-openai-429s-in-week-one/4584637)
 - [Azure AI Foundry: from zero to production](https://techcommunity.microsoft.com/blog/startupsatmicrosoftblog/azure-ai-foundry-from-zero-to-production/4542960)
 - [Your H100s on Azure won't do distributed training. Here's probably why.](https://techcommunity.microsoft.com/blog/startupsatmicrosoftblog/your-h100s-on-azure-wont-do-distributed-training-heres-probably-why-/4537502)
 - [Production-grade API Gateway patterns for Microsoft Foundry](https://techcommunity.microsoft.com/blog/startupsatmicrosoftblog/production-grade-api-gateway-patterns-for-microsoft-foundry/4490494)
@@ -122,6 +123,7 @@ A five-part series on choosing models and services for AI applications on Azure,
 ## Other official Microsoft blogs
 
 **All Things Azure**
+- [Azure OpenAI 429 errors: why they happen and how to fix them](https://devblogs.microsoft.com/all-things-azure/azure-openai-429-errors-why-they-happen-and-how-to-fix-them/)
 - [Building an operations assistant on Azure that waits for approval before it acts](https://devblogs.microsoft.com/all-things-azure/building-an-operations-assistant-on-azure-that-waits-for-approval-before-it-acts/)
 - [Build your own Microsoft Docs AI assistant with Azure Container Apps and Azure OpenAI](https://devblogs.microsoft.com/all-things-azure/build-your-own-microsoft-docs-ai-assistant-with-azure-container-apps-and-azure-openai/)
 
