@@ -17,7 +17,7 @@ tags:
   - apim
   - ai-gateway
   - production
-translationKey: azure-ai-foundry-zero-to-production
+translationKey: "azure-ai-foundry-do-zero-a-producao"
 ---
 
 # Azure AI Foundry: from zero to production

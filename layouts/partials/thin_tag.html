@@ -1,0 +1,4 @@
+{{- /* true for tag pages with fewer than 3 posts */ -}}
+{{- $thin := false -}}
+{{- if eq .Kind "term" -}}{{- if and (eq .Data.Plural "tags") (lt (len .Pages) 3) -}}{{- $thin = true -}}{{- end -}}{{- end -}}
+{{- return $thin -}}
