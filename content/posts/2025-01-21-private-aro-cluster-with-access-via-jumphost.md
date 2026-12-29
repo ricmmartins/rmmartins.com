@@ -430,7 +430,7 @@ az group delete -y \
 
 ### Adding Quota to ARO account
 
-![](/wp-content/uploads/2025/05/image-1024x365.png)
+![Azure portal My Quotas page with the option to request an adjustment for Total Regional vCPUs](/images/private-aro-cluster-with-access-via-jumphost/aro-quota-request.webp)
 
 1. [Visit **My Quotas** in the Azure Console](https://portal.azure.com/#view/Microsoft_Azure_Capacity/QuotaMenuBlade/~/myQuotas)
 

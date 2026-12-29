@@ -80,7 +80,7 @@ Login to [portal.azure.com](https://portal.azure.com/), type "quotas" in search 
 
 2. Configure quota
 
-![](/wp-content/uploads/2026/02/image-25-1024x355.png)
+![GPU quota request in the Azure portal](/images/aro-with-nvidia-gpu-workloads/gpu-quota-azure.webp)
 
 ## Log in to your ARO cluster
 
@@ -467,7 +467,7 @@ oc project nvidia-gpu-operator
 for i in $(oc get pod -lopenshift.driver-toolkit=true --no-headers |awk '{print $1}'); do echo $i; oc exec -it $i -- nvidia-smi ; echo -e '\n' ;  done
 ```
 
-![](/wp-content/uploads/2026/02/image-29-1024x456.png)
+![nvidia-smi output on an ARO GPU node](/images/aro-with-nvidia-gpu-workloads/test-gpu.webp)
 
 5. Create Pod to run a GPU workload
 

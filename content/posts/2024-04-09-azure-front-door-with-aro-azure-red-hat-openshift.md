@@ -437,7 +437,7 @@ nslookup $ARO_APP_FQDN
 
 Point your browser to your domain!
 
-![](/wp-content/uploads/2026/02/image-60-1024x548.png)
+![Microsweeper application served through Azure Front Door](/images/azure-front-door-with-aro-azure-red-hat-openshift/minesweeper.webp)
 
 ## Clean up
 

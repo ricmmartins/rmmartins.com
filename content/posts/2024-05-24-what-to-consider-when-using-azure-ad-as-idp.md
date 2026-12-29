@@ -26,7 +26,7 @@ In this guide, we will discuss key considerations when using Azure Active Direct
 
 Once you set up AAD as the IDP for your cluster, it's important to note that by default, all users in your Azure Active Directory instance will have access to the cluster. They can log in using their AAD credentials through the OpenShift Web Console endpoint:
 
-![](/wp-content/uploads/2026/02/image-1024x277.png)
+![OpenShift Web Console Login](/images/what-to-consider-when-using-azure-ad-as-idp/aro-login.webp)
 
 However, for security purposes, it's recommended to restrict access and only allow specific users who are assigned to access the cluster.
 
@@ -38,65 +38,65 @@ To implement access restrictions, follow these steps:
 
 2. Under Enterprise applications, select the application created for the ARO IDP configuration.
 
-![](/wp-content/uploads/2026/02/image-1-1024x487.png)
+![Select Application](/images/what-to-consider-when-using-azure-ad-as-idp/pick-application.webp)
 
 3. In the selected Enterprise application, go to Properties and switch the **"Assignment required?"** option to **YES**.
 
-![](/wp-content/uploads/2026/02/image-2-1024x624.png)
+![Assignment Required](/images/what-to-consider-when-using-azure-ad-as-idp/assignment-required.webp)
 
 4. If you attempt to log in at this point, you will receive a denial error:
 
 Enter your username:
 
-![](/wp-content/uploads/2026/02/image-3.png)
+![Login Attempt](/images/what-to-consider-when-using-azure-ad-as-idp/login-attempt.webp)
 
 Enter your password:
 
-![](/wp-content/uploads/2026/02/image-4.png)
+![Login Attempt 2](/images/what-to-consider-when-using-azure-ad-as-idp/login-attempt-2.webp)
 
 The error message indicates that only users specifically granted access to the application are allowed:
 
-![](/wp-content/uploads/2026/02/image-5-1024x623.png)
+![Access Denied](/images/what-to-consider-when-using-azure-ad-as-idp/access-denied.webp)
 
 5. To allow access, go to Users and groups in the main blade, click **+ Add user/group**, and add the desired users/groups who should have access to the ARO cluster.
 
-![](/wp-content/uploads/2026/02/image-6-1024x495.png)
+![Add User](/images/what-to-consider-when-using-azure-ad-as-idp/add-user.webp)
 
 Search for the desired user/group and click **Select**.
 
-![](/wp-content/uploads/2026/02/image-7-1003x1024.png)
+![Assign User](/images/what-to-consider-when-using-azure-ad-as-idp/assign-user.webp)
 
 Verify that the user has been assigned:
 
-![](/wp-content/uploads/2026/02/image-8-1024x421.png)
+![User Assigned](/images/what-to-consider-when-using-azure-ad-as-idp/user-assigned.webp)
 
 6. You should now be able to log in with the specified user/group to your cluster:
 
 Enter your username:
 
-![](/wp-content/uploads/2026/02/image-9.png)
+![Login Attempt](/images/what-to-consider-when-using-azure-ad-as-idp/login-attempt.webp)
 
 Enter your password:
 
-![](/wp-content/uploads/2026/02/image-10.png)
+![Login Attempt 2](/images/what-to-consider-when-using-azure-ad-as-idp/login-attempt-2.webp)
 
 You will then be logged in:
 
-![](/wp-content/uploads/2026/02/image-11-1024x450.png)
+![Logged In](/images/what-to-consider-when-using-azure-ad-as-idp/logged-in.webp)
 
 ## Approval Workflow
 
 If you receive a message like the one below, it means that your AAD has the [admin consent workflow](https://learn.microsoft.com/en-us/azure/active-directory/manage-apps/configure-admin-consent-workflow) enabled:
 
-![](/wp-content/uploads/2026/02/image-12.png)
+![Approval Required](/images/what-to-consider-when-using-azure-ad-as-idp/approval-required.webp)
 
 In this case, you will need to request and wait for approval from your AAD domain admin. To request access, fill out the request form:
 
-![](/wp-content/uploads/2026/02/image-13.png)
+![Approval Request](/images/what-to-consider-when-using-azure-ad-as-idp/approval-request.webp)
 
 And wait for approval:
 
-![](/wp-content/uploads/2026/02/image-14.png)
+![Request Sent](/images/what-to-consider-when-using-azure-ad-as-idp/request-sent.webp)
 
 ## Self-Approval Process
 
@@ -106,39 +106,39 @@ If you have administrative privileges, you can self-approve the request by follo
 
 1. Go to your Azure Active Directory Tenant > Enterprise Applications > Admin Consent Requests > All (Preview):
 
-![](/wp-content/uploads/2026/02/image-15-1024x915.png)
+![Admin Consent Request](/images/what-to-consider-when-using-azure-ad-as-idp/admin-consent-requests.webp)
 
 2. Select the application (openshift, in this case) and click **Review permissions and consent**:
 
-![](/wp-content/uploads/2026/02/image-16-1024x319.png)
+![Details Admin Consent Request](/images/what-to-consider-when-using-azure-ad-as-idp/details-admin-consent-requests.webp)
 
 3. A new window will open, prompting you to log in with credentials of an admin with permissions:
 
-![](/wp-content/uploads/2026/02/image-17-1024x588.png)
+![Admin Login](/images/what-to-consider-when-using-azure-ad-as-idp/admin-login.webp)
 
 4. Click **Accept** to consent to the permission:
 
-![](/wp-content/uploads/2026/02/image-18-1024x600.png)
+![Permissions Requested](/images/what-to-consider-when-using-azure-ad-as-idp/permissions-requested.webp)
 
 You will then see that the request was approved:
 
-![](/wp-content/uploads/2026/02/image-19-1024x264.png)
+![Request Approved](/images/what-to-consider-when-using-azure-ad-as-idp/request-approved.webp)
 
 Now you will be able to log in through the AAD option:
 
-![](/wp-content/uploads/2026/02/image-20-1024x277.png)
+![OpenShift Web Console Login](/images/what-to-consider-when-using-azure-ad-as-idp/aro-login.webp)
 
 Enter your username:
 
-![](/wp-content/uploads/2026/02/image-22.png)
+![Login Attempt](/images/what-to-consider-when-using-azure-ad-as-idp/login-attempt.webp)
 
 Enter your password:
 
-![](/wp-content/uploads/2026/02/image-23.png)
+![Login Attempt 2](/images/what-to-consider-when-using-azure-ad-as-idp/login-attempt-2.webp)
 
 It worked!
 
-![](/wp-content/uploads/2026/02/image-24-1024x450.png)
+![Logged In](/images/what-to-consider-when-using-azure-ad-as-idp/logged-in.webp)
 
 As a best practice, we recommend removing the kubeadmin user after setting up an identity provider. You can find instructions on how to do this [here](https://docs.openshift.com/container-platform/4.13/authentication/remove-kubeadmin.html).
 
