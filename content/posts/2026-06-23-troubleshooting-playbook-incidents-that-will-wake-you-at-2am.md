@@ -190,7 +190,7 @@ training-job-7b-xyz         0/1     Pending   0          20m
 $ kubectl describe pod training-job-7b-xyz -n ml-team
 Events:
   Warning  FailedScheduling  18m   0/12 nodes are available:
-    3 node(s) had untolerated taint {sku=gpu:NoSchedule},
+    3 node(s) had untolerated taint {sku: gpu},
     9 node(s) didn't match Pod's node affinity/selector.
 ```
 
