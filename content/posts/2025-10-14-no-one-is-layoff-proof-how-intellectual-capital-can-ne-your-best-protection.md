@@ -15,8 +15,6 @@ aliases:
   - "/2025/10/14/no-one-is-layoff-proof-how-intellectual-capital-can-ne-your-best-protection/"
 ---
 
-![](/wp-content/uploads/2025/10/image-1024x683.png)
-
 Throughout my career, I've had countless conversations about career paths with colleagues, mentees, and professionals in transition. In those talks, I often share practices that have helped me personally along the way.
 
 But this article is different. It's transparent and honest.
