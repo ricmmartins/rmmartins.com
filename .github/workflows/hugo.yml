@@ -54,6 +54,8 @@ jobs:
       - name: Check unlisted documents
         run: python3 scripts/check_unlisted_documents.py
 
+      - name: Check images
+        run: python3 scripts/check_images.py rmmartins.com
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
         with:
