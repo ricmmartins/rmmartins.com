@@ -2,7 +2,7 @@
 slug: "building-a-personal-ai-assistant-on-azure"
 aliases:
   - "/2026/08/03/building-a-personal-ai-assistant-on-azure/"
-translationKey: "personal-ai-assistant-on-azure"
+translationKey: "implementando-um-assistente-pessoal-com-ia-no-azure"
 title: "Building a personal AI assistant on Azure, step by step"
 description: "A complete personal AI assistant vertical slice with FastAPI, Azure OpenAI, Azure AI Search, managed identity, approval-gated tools, Container Apps, and Application Insights."
 date: 2026-08-03T10:00:00-04:00

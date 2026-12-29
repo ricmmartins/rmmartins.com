@@ -14,7 +14,7 @@ tags:
   - site-reliability-engineering
   - proactive-operations
   - custom-skills
-translationKey: azure-sre-agent-proactive-skills
+translationKey: "azure-sre-agent-skills-proativos"
 ---
 
 # From reactive firefighting to proactive operations: custom skills for Azure SRE Agent
