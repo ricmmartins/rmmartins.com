@@ -171,7 +171,7 @@ Go grab a coffee, this takes about 15 – 20 minutes.
 
 From the Azure Portal – navigate to your Virtual Network Gateway, point to site configuration, and then click Download VPN Client.
 
-![](/wp-content/uploads/2026/02/image-61-1024x425.png)
+![Downloading the VPN client from the Azure virtual network gateway](/images/setup-a-vpn-connection-into-an-aro-cluster-with-openvpn/p2s.webp)
 
 This will download a zip file containing the VPN Client.
 
@@ -203,4 +203,4 @@ Make sure to copy the -----BEGIN PRIVATE KEY----- and the -----END PRIVATE KEY--
 
 4. Connect your VPN.
 
-![](/wp-content/uploads/2026/02/image-62.png)
+![Connecting the VPN from the OpenVPN client](/images/setup-a-vpn-connection-into-an-aro-cluster-with-openvpn/connect-vpn-settings.webp)

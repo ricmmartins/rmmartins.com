@@ -48,19 +48,19 @@ echo 'OAuth callback URL: '$(az aro show -g $RESOURCE_GROUP -n $CLUSTER_NAME --q
 
 Second, you need to create the Azure AD application itself. To do so, login to the Azure portal, and navigate to [App registrations blade](https://portal.azure.com/#blade/Microsoft_AAD_RegisteredApps/ApplicationsListBlade), then click on "New registration" to create a new application.
 
-![](/wp-content/uploads/2026/02/image-43-1024x550.png)
+![Azure Portal - App registrations blade](/images/configure-aro-to-use-microsoft-entra-id-group-claims/azure-portal-app-registrations-blade.webp)
 
 Provide a name for the application, for example `openshift-auth`. Select "Web" from the Redirect URI dropdown and fill in the Redirect URI using the value of the OAuth callback URL you retrieved in the previous step. Once you fill in the necessary information, click "Register" to create the application.
 
-![](/wp-content/uploads/2026/02/image-44-1024x551.png)
+![Azure Portal - Register an application page](/images/configure-aro-to-use-microsoft-entra-id-group-claims/azure-portal-register-an-application-page.webp)
 
 Then, click on the "Certificates & secrets" sub-blade and select "New client secret". Fill in the details request and make note of the generated client secret value, as you'll use it in a later step. You won't be able to retrieve it again.
 
-![](/wp-content/uploads/2026/02/image-45-1024x551.png)
+![Azure Portal - Certificates & secrets page](/images/configure-aro-to-use-microsoft-entra-id-group-claims/azure-portal-certificates-secrets-page.webp)
 
-![](/wp-content/uploads/2026/02/image-46-1024x551.png)
+![Azure Portal - Add a Client Secret page](/images/configure-aro-to-use-microsoft-entra-id-group-claims/azure-portal-add-a-client-secret-page.webp)
 
-![](/wp-content/uploads/2026/02/image-47-1024x550.png)
+![Azure Portal - Copy Client Secret page](/images/configure-aro-to-use-microsoft-entra-id-group-claims/azure-portal-copy-client-secret-page.webp)
 
 Then, click on the "Overview" sub-blade and make note of the "Application (client) ID" and "Directory (tenant) ID". You'll need those values in a later step as well.
 
@@ -70,33 +70,33 @@ In order to provide OpenShift with enough information about the user to create t
 
 Click on the "Token configuration" sub-blade and select the "Add optional claim" button.
 
-![](/wp-content/uploads/2026/02/image-48-1024x550.png)
+![Azure Portal - Add Optional Claims Page](/images/configure-aro-to-use-microsoft-entra-id-group-claims/azure-portal-optional-claims-page.webp)
 
 Select ID then check the "email" and "preferred_username" claims and click the "Add" button to configure them for your Azure AD application.
 
-![](/wp-content/uploads/2026/02/image-49-1024x550.png)
+![Azure Portal - Add Optional Claims - Token Type](/images/configure-aro-to-use-microsoft-entra-id-group-claims/azure-portal-add-optional-claims-page.webp)
 
-![](/wp-content/uploads/2026/02/image-50-1024x550.png)
+![Azure Portal - Add Optional Claims - email](/images/configure-aro-to-use-microsoft-entra-id-group-claims/azure-portal-add-optional-email-claims-page.webp)
 
-![](/wp-content/uploads/2026/02/image-51-1024x520.png)
+![Azure Portal - Add Optional Claims - preferred_username](/images/configure-aro-to-use-microsoft-entra-id-group-claims/azure-portal-add-optional-preferred-username-claims-page.webp)
 
 When prompted, follow the prompt to enable the necessary Microsoft Graph permissions.
 
-![](/wp-content/uploads/2026/02/image-52-1024x552.png)
+![Azure Portal - Add Optional Claims - Graph Permissions Prompt](/images/configure-aro-to-use-microsoft-entra-id-group-claims/azure-portal-add-optional-claims-graph-permissions-prompt.webp)
 
 Next, select the "Add groups claim" button.
 
-![](/wp-content/uploads/2026/02/image-53-1024x550.png)
+![Azure Portal - Add Groups Claim Page](/images/configure-aro-to-use-microsoft-entra-id-group-claims/azure-portal-optional-group-claims-page.webp)
 
 Select the "Security groups" option and click the "Add" button to configure group claims for your Azure AD application.
 
 > **Note:** In this example, we are providing all security groups a user is a member of via the group claim. In a real production environment, we highly recommend _scoping the groups provided by the group claim to only those groups which are applicable to OpenShift_.
 
-![](/wp-content/uploads/2026/02/image-54-1024x550.png)
+![Azure Portal - Edit Groups Claim Page](/images/configure-aro-to-use-microsoft-entra-id-group-claims/azure-portal-edit-group-claims-page.webp)
 
 Grant the admin consent for the in the API Permission section
 
-![](/wp-content/uploads/2026/02/image-55-1024x353.png)
+![Azure Portal - Admin Consent Grant](/images/configure-aro-to-use-microsoft-entra-id-group-claims/azure-portal-admin-consent-grant.webp)
 
 Finally, we need to configure OpenShift to use Azure AD as its identity provider.
 
@@ -168,7 +168,7 @@ Once the cluster authentication operator reconciles your changes (generally with
 
 If you have a private cluster behind a firewall, you may get an error message when you try login into the web console using the AAD option. In this case you should open a firewall rule allowing access from the cluster to `graph.microsoft.com`.
 
-![](/wp-content/uploads/2026/02/image-57-1024x195.png)
+![Cluster Access - Authentication Error](/images/configure-aro-to-use-microsoft-entra-id-group-claims/auth-error.webp)
 
 If you are using Azure Firewall, you can run those commands to allow this access:
 
@@ -182,11 +182,11 @@ az network firewall network-rule create -g $AZR_RESOURCE_GROUP -f aro-private   
 
 Now you should be able to login choosing the AAD option:
 
-![](/wp-content/uploads/2026/02/image-58-1024x271.png)
+![Cluster Access - AAD Login](/images/configure-aro-to-use-microsoft-entra-id-group-claims/aad-login.webp)
 
 Then inform the user you would like to use:
 
-![](/wp-content/uploads/2026/02/image-59.png)
+![Cluster Access - AAD Login](/images/configure-aro-to-use-microsoft-entra-id-group-claims/aad-credential.webp)
 
 ## 4. Grant additional permissions to individual groups
 

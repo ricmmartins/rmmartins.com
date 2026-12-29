@@ -16,7 +16,7 @@ aliases:
   - "/2023/12/07/devsecops-workshop/"
 ---
 
-![](/wp-content/uploads/2025/04/image-1024x558.png)
+![DevSecOps workshop architecture](/images/devsecops-workshop/workshop-architecture-full.webp)
 
 Just sharing an awesome learning resource I found recently. It will introduce you to the application development cycle leveraging OpenShift's tooling & features with a special focus on securing your environment using Advanced Cluster Security for Kubernetes (ACS). You will get a brief introduction in several OpenShift features like OpenShift Pipelines, OpenShift GitOps, and OpenShift DevSpaces.
 
