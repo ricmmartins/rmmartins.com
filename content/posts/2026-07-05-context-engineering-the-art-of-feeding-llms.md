@@ -6,6 +6,7 @@ translationKey: "context-engineering-a-arte-de-alimentar-llms"
 title: "Context engineering: the art of feeding LLMs"
 description: "Most of an LLM application's quality comes from how you assemble the input. Here's how to design context, prompts, tools, and token budgets like an infrastructure engineer."
 date: 2026-07-05T10:00:00-04:00
+lastmod: 2026-12-30T17:00:00-05:00
 categories:
   - AI
   - Azure
@@ -18,7 +19,7 @@ tags:
   - infrastructure
 ---
 
-You build a RAG pipeline, connect it to Azure OpenAI, and the answers come back... meh. Generic. Sometimes it ignores the context you sent. Sometimes it makes things up. The model is powerful, but input quality usually determines most of the result.
+You build a RAG pipeline, connect it to Azure OpenAI, and the answers come back... meh. Generic. Sometimes it ignores the context you sent. Sometimes it makes things up. The model may be excellent, but the way you assemble the input weighs heavily on the result.
 
 Context engineering is the discipline of assembling that input so the model gives you what you actually need. It is not just "prompt engineering" with a fresher label. It is engineering: structure, constraints, and trade-offs.
 
@@ -52,18 +53,19 @@ Every request to a chat LLM is an array of messages. Each message has a role and
     {"role": "user", "content": "second user message"},
     {"role": "user", "content": "...with injected RAG context..."}
   ],
-  "temperature": 0.1,
-  "max_tokens": 2000
+  "max_completion_tokens": 2000
 }
 ```
+
+If your older example had `max_tokens` and `temperature`, be careful when you migrate. Azure OpenAI reasoning models, such as the GPT-5 family, accept neither of them on Chat Completions. The limit becomes `max_completion_tokens`, and it also counts reasoning tokens, which you pay for and never see. With a tight limit, the model can spend all of it thinking and return an empty answer with `finish_reason: "length"`.
 
 Think of this like building the body of a POST request. The payload structure determines what the service returns.
 
 ## Token budget: capacity planning for context
 
-The context window is finite. GPT-4o has 128K tokens (as of mid-2026; check [current model documentation](https://learn.microsoft.com/en-us/azure/ai-services/openai/concepts/models) for updated limits), but that does not mean you should use all of them. Input tokens cost money and increase latency. In the common dense-attention case, the cost of paying attention to long context still grows fast enough that sloppy prompts hurt.
+The context window is finite. GPT-4o has 128K tokens. `gpt-5.4-mini` has 400K, split into up to 272K of input and 128K of output, and `gpt-5.4` goes past 1 million (check the [reasoning models documentation](https://learn.microsoft.com/azure/foundry/openai/how-to/reasoning) for current limits). That does not mean you should use all of them. Input tokens cost money and increase latency, because the model processes the whole prompt before it generates the first token.
 
-A typical split:
+A split to start from, with a 128K window:
 
 ```text
 Context Window (128K tokens)
@@ -73,37 +75,45 @@ Context Window (128K tokens)
 └── Output reserved:  2K-4K tokens
 ```
 
-In practice, most applications use 5-15% of the context window. Using more than that gets expensive, and quality does not improve proportionally (the model can get "lost" in very large contexts).
+In practice, plenty of serious applications run well below the ceiling. Filling the window gets expensive, and quality does not improve proportionally: an important detail buried in a lot of irrelevant text tends to weigh less in the answer. History is the slice that grows on its own, since on Chat Completions every turn resends all the previous ones. Decide early when to trim or summarize it, or the context-exceeded error will decide for you.
 
 ### Doing capacity planning
 
 ```python
+import json
 import tiktoken
 
-def calculate_budget(system_prompt, history, rag_chunks, max_output=2000):
-    """Calculate context window usage."""
-    enc = tiktoken.encoding_for_model("gpt-4o")
-    
-    tokens_system = len(enc.encode(system_prompt))
-    tokens_history = sum(len(enc.encode(m["content"])) for m in history)
-    tokens_rag = sum(len(enc.encode(c)) for c in rag_chunks)
-    tokens_output = max_output
-    
-    total = tokens_system + tokens_history + tokens_rag + tokens_output
-    limit = 128000
-    
-    print(f"System prompt: {tokens_system:,} tokens ({tokens_system/limit*100:.1f}%)")
-    print(f"History:       {tokens_history:,} tokens ({tokens_history/limit*100:.1f}%)")
-    print(f"RAG context:   {tokens_rag:,} tokens ({tokens_rag/limit*100:.1f}%)")
-    print(f"Output buffer: {tokens_output:,} tokens ({tokens_output/limit*100:.1f}%)")
-    print(f"─────────────────────────────")
-    print(f"Total:         {total:,} / {limit:,} ({total/limit*100:.1f}%)")
-    
-    if total > limit:
-        print("⚠️  OVERFLOW: you need to reduce the context!")
-    
+# Approximation of what each message spends on role and delimiters
+MSG_OVERHEAD = 4
+
+def calculate_budget(system_prompt, history, rag_chunks, tools=(), max_output=2000,
+                     input_limit=272_000, max_output_model=128_000):
+    """Estimate context usage. The number that counts is usage in the response."""
+    enc = tiktoken.get_encoding("o200k_base")
+
+    def count(text):
+        return len(enc.encode(text))
+
+    parts = {
+        "System prompt": count(system_prompt) + MSG_OVERHEAD,
+        "History": sum(count(m["content"]) + MSG_OVERHEAD for m in history),
+        "RAG": sum(count(c) for c in rag_chunks),
+        "Tools": sum(count(json.dumps(t, ensure_ascii=False)) for t in tools),
+    }
+    total = sum(parts.values())
+
+    for name, tokens in parts.items():
+        print(f"{name:<14} {tokens:>8,} ({tokens/input_limit*100:.1f}%)")
+    print(f"{'Input':<14} {total:>8,} / {input_limit:,}")
+    print(f"{'Output':<14} {max_output:>8,} / {max_output_model:,}")
+
+    if total > input_limit or max_output > max_output_model:
+        print("OVERFLOW: reduce the context or the output")
+
     return total
 ```
+
+For a very new model, tiktoken may not know the name yet, which is why the code asks for the encoding directly. Treat the result as an estimate and compare it with the `usage.prompt_tokens` the API returns. A big gap is almost always a tool definition or an image left out of the math.
 
 ## System prompt: the service configuration
 
@@ -169,7 +179,7 @@ Instead of describing the output format in words, show examples. The model learn
 }
 ```
 
-Three examples are usually enough. More than five rarely improves the result and just burns tokens.
+Start with two or three examples and add more only if your evaluation improves, because each one is billed on every request. Variety matters more than quantity. If every example has the same category or priority, the model tends to repeat that value. Include at least one ambiguous case, the kind you know it gets wrong.
 
 ## Retrieval context: what to send and how
 
@@ -200,7 +210,9 @@ Rollback: if the original primary comes back, it rejoins as a standby via pg_rew
 ---
 ```
 
-Clear structure, metadata (doc name, date), and formatting the model can parse. The model understands the context better when it is well organized.
+Clear structure, metadata (doc name, date), and formatting the model can parse. The model understands the context better when it is well organized. The document name and date also let you ask for the source in the answer and find out which chunk caused an error.
+
+One caution: a delimiter helps with separation, but it is not a security boundary. If a retrieved document carries an instruction written by an attacker, the model may follow it. Permission to execute an action has to be checked in code, outside the prompt.
 
 ## Tool definitions: giving the model hands
 
@@ -243,13 +255,13 @@ Function calling (or tool use) lets the model "call functions" instead of only g
 }
 ```
 
-Each tool definition consumes tokens from the context window. A typical definition uses 100-300 tokens. With 20 tools, that is 2,000-6,000 tokens just for definitions. That is capacity planning: the more tools you give the model, the less space remains for context and output.
+Each tool definition consumes tokens from the context window. The two above add up to about 140 tokens as JSON. With 20 tools and more careful descriptions, that is a few thousand tokens on every request, just for definitions. That is capacity planning: the more tools you give the model, the less space remains for context and output. The other cost is choice: tools with similar descriptions make the model call the wrong one, and that happens long before the window fills up.
 
 ## Advanced techniques
 
-### Chain of Thought (CoT)
+### Explicit decomposition
 
-For problems that need reasoning, ask for a stepwise analysis or a structured diagnosis instead of a one-shot answer. That usually improves accuracy, especially in troubleshooting flows.
+For problems that need reasoning, ask for a stepwise analysis or a structured diagnosis instead of a one-shot answer. That usually improves consistency and gives you something to audit, especially in troubleshooting flows. With reasoning models, which already work through steps internally, ask for the evidence and the conclusion you want to see, and skip "think step by step".
 
 ```
 System prompt:
@@ -257,25 +269,43 @@ System prompt:
 then eliminate them one by one based on the symptoms, and only then give the recommendation."
 ```
 
-### Structured output (JSON mode)
+### Structured output
 
 When you need to parse the response programmatically:
 
 ```bash
-curl -X POST "$AZURE_OPENAI_ENDPOINT/openai/deployments/gpt-4o/chat/completions?api-version=2024-10-21" \
+curl -X POST "$AZURE_OPENAI_ENDPOINT/openai/v1/chat/completions" \
   -H "Content-Type: application/json" \
   -H "api-key: $AZURE_OPENAI_KEY" \
   -d '{
+    "model": "gpt-5.4-mini",
     "messages": [
-      {"role": "system", "content": "Analyze the log and return JSON with: severity, component, root_cause, action"},
+      {"role": "system", "content": "Analyze the log and classify the incident."},
       {"role": "user", "content": "Error: OOMKilled pod api-server-7f8d9 in namespace production. Memory limit 512Mi exceeded."}
     ],
-    "response_format": {"type": "json_object"},
-    "temperature": 0
+    "max_completion_tokens": 2000,
+    "response_format": {
+      "type": "json_schema",
+      "json_schema": {
+        "name": "incident",
+        "strict": true,
+        "schema": {
+          "type": "object",
+          "properties": {
+            "severity": {"type": "string", "enum": ["low", "medium", "high"]},
+            "component": {"type": "string"},
+            "root_cause": {"type": "string"},
+            "action": {"type": "string"}
+          },
+          "required": ["severity", "component", "root_cause", "action"],
+          "additionalProperties": false
+        }
+      }
+    }
   }'
 ```
 
-Response:
+`model` is the name of your deployment. The response content comes in this format:
 
 ```json
 {
@@ -286,18 +316,23 @@ Response:
 }
 ```
 
+With `json_schema` and `strict: true`, fields and types follow the schema. The older mode, `json_object`, only guarantees valid JSON: a field can come back under another name and your parser breaks just the same. Either way, two failures are left for you to handle: a response cut by the token limit, which arrives as incomplete JSON, and a model refusal, which comes in the `refusal` field. And a schema guarantees form, not truth. A wrong `root_cause` passes validation without complaint.
+
 ### Prompt caching
 
-Some Azure OpenAI deployments support prompt caching, but availability depends on the model family, deployment type, and region. Check the current Azure documentation for your exact deployment before you assume cache hits.
-
-When prompt caching is available, stable prompt prefixes can reduce both latency and cost. If the system prompt and tool definitions stay the same across requests, the service can reuse that work.
+Recent models support caching of the prompt prefix. If the system prompt, tool definitions, and the start of the history stay the same across requests, the service reuses the computation it already did for those tokens. That reduces latency and cost without changing the answer.
 
 ```
 Request 1: [system_prompt + tools + user_msg_1] → cache miss (process everything)
-Request 2: [system_prompt + tools + user_msg_2] → prefix cache hit (process only user_msg_2)
+Request 2: [system_prompt + tools + user_msg_2] → prefix cache hit (process what comes after the prefix)
 ```
 
-The more stable the beginning of your prompt is, the more cache hits you get. Put the static parts first and keep timestamps, IDs, and other per-request noise later in the prompt.
+On Azure OpenAI it is on by default for supported models, but it only kicks in for prompts of at least 1,024 tokens whose first 1,024 are identical. Two practical consequences:
+
+- A lean 600-token system prompt never gets a cache hit by itself. Tool definitions and the output schema are part of the prefix too, and they help you get past the minimum.
+- A timestamp or request ID at the start of the system prompt kills the cache on every call. Fixed content goes first, variable content goes last.
+
+To know whether it is working, look at `usage.prompt_tokens_details.cached_tokens` in the response. The in-memory cache is usually cleared after 5 to 10 minutes of inactivity, so sparse traffic gets little out of it. Before GPT-5.6, writing to the cache has no extra cost. From GPT-5.6 on, writes can be billed, and a prefix that changes all the time ends up costing more than it saves.
 
 ## Anti-patterns: what not to do
 
@@ -307,10 +342,11 @@ Bad: one 5,000-token system prompt covering every possible scenario
 Good: lean system prompt (500-1000 tokens) + RAG to bring relevant context on demand
 ```
 
-**Ignoring max_tokens**
+**Ignoring the output limit**
 ```
-Bad: not setting max_tokens (the model may generate huge responses)
-Good: max_tokens: 1000-2000 for typical responses, 4000 for long responses
+Bad: not setting max_completion_tokens (the model may generate huge responses)
+Good: set it from the p95 of your real usage, with room for reasoning,
+      and treat finish_reason "length" as an error
 ```
 
 **Trusting that "the model will understand"**
@@ -332,15 +368,16 @@ After you put it in production, monitor:
 
 - **Context utilization**: % of the context window used per request (if too low, you may be underusing it; if too high, you may truncate)
 - **RAG retrieval score**: relevance of the retrieved chunks (sample manually on a regular basis)
+- **Cache hit**: `cached_tokens` divided by `prompt_tokens` (a sudden drop means someone touched the start of the prompt)
 - **Hallucination rate**: responses that contain information not present in the context
 - **Token cost per query**: growth trend (conversation history keeps getting larger)
 
 ## What to take into Monday
 
-- Context engineering is the biggest quality lever you have without retraining the model. Before moving to a bigger or more expensive model, optimize the input.
+- Context engineering is one of the biggest quality levers you have without retraining the model. Before moving to a bigger or more expensive model, optimize the input.
 - System prompt is configuration, not code. Version it, test it, A/B test it. Changes to the system prompt change behavior as much as code changes do.
 - Token budget is capacity planning. Treat the context window like RAM: finite, expensive, and in need of management.
-- Few-shot > description. Showing examples works better than explaining in words what you want.
+- Few-shot usually beats abstract description. Showing an example removes a lot of ambiguity.
 - Tools cost tokens. Every tool definition takes space. Only expose the tools that are relevant to the current context.
 
 The natural next step is **LLM Evals**: measuring whether the model is actually responding well. Without metrics, context engineering turns into educated superstition.
@@ -351,7 +388,7 @@ The natural next step is **LLM Evals**: measuring whether the model is actually 
 2. **Few-shot examples that anchor the wrong pattern.** If your examples are biased toward a specific format or domain, the model may refuse to generalize beyond them. Test with adversarial inputs that differ from the examples to ensure flexibility.
 3. **RAG retrieval poisoning the context.** If the retrieval step returns irrelevant or outdated chunks, the model treats them as ground truth and generates confidently wrong answers. Monitor retrieval quality separately from generation quality.
 4. **Token budget underestimation.** Developers focus on prompt tokens and forget that tool definitions, conversation history, and retrieval chunks all compete for the same window. Track total context usage per request, not just the user message size.
-5. **Prompt caching invalidation.** Azure OpenAI's prompt caching only works when the prefix is identical. A single changed character in the system prompt invalidates the cache for all requests. Be deliberate about when and how often you modify the cached prefix.
+5. **Prompt caching invalidation.** Azure OpenAI's prompt caching only works when the prefix is identical. One changed character within the first 1,024 tokens means a full miss, and a change after that loses the cache from that point on. Be deliberate about when and how often you modify the cached prefix.
 
 ## Related posts
 
