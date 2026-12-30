@@ -1,7 +1,9 @@
 ---
 slug: "building-a-secure-and-scalable-foundation-for-your-environment-on-azure"
-title: "Building a Secure and Scalable Foundation for Your Environment on Azure"
+title: "Building an Azure foundation: what to decide before the first workload"
+description: "Tenant, admin access, subscriptions, and guardrails on Azure, in the order that avoids rework, with commands and a clear point where a landing zone is worth it."
 date: 2024-05-20T10:00:00-04:00
+lastmod: 2026-12-30T11:00:00-05:00
 categories:
   - Azure
 tags:
@@ -14,112 +16,137 @@ aliases:
   - "/2024/05/20/building-a-secure-and-scalable-foundation-for-your-environment-on-azure/"
 ---
 
-Great! You just started your Azure journey and now it's time to scale your infrastructure to meet the growing demands of your business. Microsoft Azure offers a robust cloud platform that can grow with you, but where do you begin? This article will introduce you to three fundamental building blocks for your Azure journey: Azure Subscriptions, Microsoft Entra ID (formerly Azure Active Directory), and Azure Enterprise Scale Landing Zones.
+Most Azure environments start with one subscription, one person with Owner, and a VM that had to be up by Friday. That works until the second team shows up.
 
-## Understanding the Basics
+Some of those early choices are easy to change later. Others aren't, and those are the ones to settle first:
 
-### Microsoft Entra ID (Former Azure Active Directory)
+| Decision | How hard it is to change later |
+|----------|--------------------------------|
+| VM size, tags, budgets | Easy |
+| Splitting prod out of a shared subscription | Hard: many resources can't be moved, or need downtime |
+| Region | Hard: usually means redeploying |
+| Which Entra tenant holds the subscriptions | Very hard: moving a subscription to another tenant drops its role assignments |
+| IP address ranges that overlap with on-premises | Very hard once peering or VPN depends on them |
 
-Microsoft Entra ID, previously known as Azure Active Directory (Azure AD), is the backbone of identity and access management in Azure. It is a cloud-based identity and access management service that provides:
+*Rewritten in December 2026 with current rules for MFA and landing zones.*
 
-* **Single Sign-On (SSO)**: Allowing users to access multiple applications with one set of login credentials.
-* **Multi-Factor Authentication (MFA)**: Enhancing security by requiring multiple forms of verification.
-* **Conditional Access**: Implementing policies that manage access to applications based on user conditions.
-* **Identity Protection**: Detecting and responding to suspicious activities related to user identities.
+## How the pieces fit
 
-Leveraging Microsoft Entra ID ensures secure and streamlined access to your resources, helping manage user identities efficiently as your organization scales.
+```
+Entra tenant                    who you are
+└── Management groups           rules that apply to many subscriptions
+    └── Subscriptions           billing, limits, and blast radius
+        └── Resource groups     things that live and die together
+            └── Resources
+```
 
-References:
+Policy and role assignments inherit from top to bottom. A role you grant at the management group reaches every subscription below it. That is why the order in this post is identity, subscriptions, guardrails.
 
-* [What is Microsoft Entra ID](https://learn.microsoft.com/en-us/entra/fundamentals/whatis)
-* [Relationship between Entra ID Tenant and Azure Subscriptions](https://learn.microsoft.com/en-us/entra/fundamentals/how-subscriptions-associated-directory)
-* [Microsoft Entra Roles](https://learn.microsoft.com/en-us/azure/role-based-access-control/rbac-and-directory-admin-roles#microsoft-entra-roles)
+One thing confuses almost everyone at first: **Entra roles and Azure roles are separate systems**. Global Administrator manages the directory: users, groups, apps. It doesn't manage VMs. Owner manages Azure resources. It can't reset anyone's password. The bridge is a switch that lets a Global Administrator elevate itself to manage every subscription, so treat that role as if it already had everything.
 
-### Azure Subscriptions
+## Step 1: lock down identity
 
-An Azure Subscription is a container that holds your Azure resources. It's linked to an Azure account and is the unit of management, billing, and control for resources in Azure. Key aspects include:
+**Know that MFA is not optional.** Azure enforces MFA for the portal, and since late 2025 also for the CLI, PowerShell, and IaC tools when a *user* creates, updates, or deletes something. Two things tend to break:
 
-* **Resource Management**: Organizing and managing resources like virtual machines, databases, and storage accounts.
-* **Billing**: Tracking usage and costs associated with the resources consumed.
-* **Access Control**: Setting permissions and policies for resource access and management.
+- Pipelines that sign in with a user account. Move them to a managed identity or a service principal with federated credentials, which aren't affected.
+- Emergency accounts with only a password. They need MFA too.
 
-You can benefit from multiple subscriptions to separate environments (e.g., development, testing, production) or different projects, ensuring clear boundaries and cost management.
+**Create two emergency accounts.** They should be cloud-only, on the `*.onmicrosoft.com` domain, with permanent Global Administrator, and protected by a FIDO2 key or a certificate. Keep the keys in two different places. Exclude these accounts from Conditional Access policies that can block sign-in, alert on every use, and test them every 90 days. Without them, one bad Conditional Access policy can lock everyone out, including the person who would fix it.
 
-References:
+**Give access to groups, not people:**
 
-* [Subscriptions considerations and recommendations](https://learn.microsoft.com/en-us/azure/cloud-adoption-framework/ready/landing-zone/design-area/resource-org-subscriptions)
-* [Create your initial Azure subscriptions](https://learn.microsoft.com/en-us/azure/cloud-adoption-framework/ready/azure-best-practices/initial-subscriptions)
-* [Create additional subscriptions to scale your environment](https://learn.microsoft.com/en-us/azure/cloud-adoption-framework/ready/azure-best-practices/scale-subscriptions)
-* [Azure subscription purposes](https://learn.microsoft.com/en-us/azure/cloud-adoption-framework/ready/considerations/fundamental-concepts#azure-subscription-purposes)
-* [Azure RBAC roles](https://learn.microsoft.com/en-us/azure/role-based-access-control/overview)
-* [How Entra Roles and Azure RBAC roles are related](https://learn.microsoft.com/en-us/azure/role-based-access-control/rbac-and-directory-admin-roles#how-the-roles-are-related)
-* [Azure Fundamental Concepts](https://learn.microsoft.com/en-us/azure/cloud-adoption-framework/ready/considerations/fundamental-concepts)
+```bash
+az ad group create \
+  --display-name "az-prod-readers" \
+  --mail-nickname "az-prod-readers"
 
-### Enterprise Scale Landing Zones
+az role assignment create \
+  --assignee-object-id "$(az ad group show --group az-prod-readers --query id -o tsv)" \
+  --assignee-principal-type Group \
+  --role "Reader" \
+  --scope "/subscriptions/<prod-subscription-id>"
+```
 
-The Enterprise-Scale architecture is a modular design that allow organizations to start with foundational landing zones that support their application portfolios, regardless of whether the applications are being migrated or are newly developed and deployed to Azure. The architecture enables organizations to start as small as needed and scale alongside their business requirements regardless of scale point.
+When someone changes teams, you remove them from a group instead of hunting for role assignments.
 
-Enterprise Scale Landing Zones are predefined, best-practice architecture recommendations designed to help organizations set up their Azure environments in a standardized and scalable way. They address critical areas such as:
+**Keep Owner rare.** Owner can grant access to others. Contributor can't, and it is enough for most engineers. If you have Entra ID P2, use Privileged Identity Management so that Owner is something people activate for a few hours, with a reason, instead of something they have all day.
 
-* **Security**: Implementing security controls and compliance requirements.
-* **Networking**: Establishing a robust network topology.
-* **Governance**: Defining policies, management groups, and resource tagging.
-* **Operations**: Setting up monitoring, backup, and disaster recovery solutions.
+## Step 2: split subscriptions by blast radius
 
-Adopting Enterprise Scale Landing Zones from the beginning can help avoid common pitfalls and ensure your Azure environment is ready to scale with your growth.
+A subscription is a billing unit, a limits unit, and an access boundary at the same time. Microsoft's guidance is to start with three:
 
-References:
+| Subscription | What goes there | Who can write |
+|--------------|-----------------|---------------|
+| Production | Live workloads | Pipelines, plus people through PIM |
+| Non-production | Dev, test, staging | The engineering team |
+| Sandbox | Experiments, with a small budget and no network path to the others | Anyone |
 
-* [What is an Azure Landing Zone?](https://learn.microsoft.com/en-us/azure/cloud-adoption-framework/ready/landing-zone/)
-* [Landing zone implementation options](https://learn.microsoft.com/en-us/azure/cloud-adoption-framework/ready/landing-zone/implementation-options)
-* [Reference Implementation](https://learn.microsoft.com/en-us/azure/cloud-adoption-framework/ready/enterprise-scale/implementation#reference-implementation)
-* [Deploying Azure Landing Zones](https://github.com/Azure/Enterprise-Scale/wiki/Deploying-ALZ)
+Separating prod with resource groups inside one subscription looks simpler, and it fails in two ways. Quotas are per subscription and region, so a load test in dev can use up the vCPUs that production needs to scale. And a Contributor at subscription level reaches everything in it.
 
-## How These Components Interrelate
+More subscriptions come later, when a workload needs its own limits, its own budget, or a different owner. Subscriptions cost nothing by themselves.
 
-### Identity and Access Management with Microsoft Entra ID
+## Step 3: set the guardrails
 
-At the core of any secure cloud environment is the management of identities and access. Microsoft Entra ID provides the necessary tools to manage who can access your Azure resources and under what conditions. By integrating Microsoft Entra ID with your Azure Subscription, you can:
+Create a management group above the subscriptions, even if you have only three. It gives you one place to assign rules, and it keeps you from using the tenant root group, which affects everything and is hard to undo.
 
-1. **Control Access**: Define roles and permissions for users and groups, ensuring the right people have the right level of access.
-2. **Implement Policies**: Use Conditional Access and other security policies to protect your resources.
-3. **Monitor Activities**: Track user activities and identify potential security risks with Identity Protection.
+```bash
+az account management-group create --name contoso --display-name "Contoso"
 
-### Structuring Your Environment with Azure Subscriptions
+az account management-group subscription add \
+  --name contoso --subscription "<prod-subscription-id>"
+```
 
-Azure Subscriptions act as the primary structure within which all your Azure resources reside. By strategically using subscriptions, you can:
+Then start with a handful of policies. This one limits regions:
 
-1. **Separate Concerns**: Use different subscriptions for development, testing, and production to isolate environments.
-2. **Manage Costs**: Track spending per subscription to ensure budget adherence and optimize costs.
-3. **Apply Governance**: Implement subscription-level policies and compliance checks to maintain a controlled and compliant environment.
+```bash
+az policy assignment create \
+  --name allowed-locations \
+  --scope "/providers/Microsoft.Management/managementGroups/contoso" \
+  --policy "e56962a6-4747-49cd-b67b-bf8b01975c4c" \
+  --params '{"listOfAllowedLocations": {"value": ["eastus2", "centralus"]}}' \
+  --enforcement-mode DoNotEnforce
+```
 
-### Scaling with Enterprise Scale Landing Zones
+`DoNotEnforce` reports what would be blocked without blocking it. Look at the compliance report for a week, fix the surprises, then switch to `Default`. Turning on a deny policy on a Friday without that step is how a policy becomes an incident.
 
-Enterprise Scale Landing Zones provide a blueprint for setting up your Azure environment. They guide you through best practices and ensure your setup is ready for enterprise-scale operations. Key benefits include:
+Don't create a management group for each environment. Dev and prod belong in different subscriptions, and usually under the same management group, so both are tested against the same rules.
 
-1. **Standardized Architecture**: Follow best-practice templates to avoid misconfigurations and ensure consistency.
-2. **Enhanced Security**: Implement robust security measures and compliance from the outset.
-3. **Scalability**: Design your environment to scale seamlessly as your startup grows.
+Two more things belong on day one because they are cheap now and painful to reconstruct later:
 
-## Why This Foundation Matters
+- **Send the activity log of every subscription to one Log Analytics workspace.** Azure keeps it for 90 days on its own. The question "who deleted this?" often comes later than that.
+- **Create a budget with an alert on each subscription.** A budget doesn't stop spending, it only warns. The sandbox is where you'll need it.
 
-Cost management, security, and scalability are paramount concerns. Here's how Azure Subscriptions, Microsoft Entra ID, and Enterprise Scale Landing Zones can empower your journey:
+## Step 4: decide whether you need a landing zone
 
-* **Cost-Effectiveness**: Organized subscriptions enable efficient cost tracking, allowing you to optimize spending and stay within budget.
-* **Robust Security**: Control user access and implement advanced security measures to safeguard your data and applications.
-* **Effortless Scaling**: Azure subscriptions and Entra ID can effortlessly adapt to accommodate your growing user base and resource demands.
+A landing zone is the previous three steps plus networking, logging, and security, done in a standard way and deployed as code. The full version is the [Azure landing zone](https://learn.microsoft.com/azure/cloud-adoption-framework/ready/landing-zone/) (older material calls it "enterprise-scale"). It has a hierarchy of management groups, dedicated subscriptions for connectivity, identity, management, and security, and a large set of policies. Microsoft recommends deploying it with the [IaC accelerator](https://aka.ms/alz/accelerator), in Bicep or Terraform.
 
-While Azure Enterprise Scale Landing Zones might be overkill, it's a valuable concept to keep in mind. These architectures provide a secure and standardized foundation for large deployments. As your company scales, understanding Landing Zones can help you plan your future infrastructure effectively.
+It's a good fit when several of these are true:
 
-## Your First Steps on Azure
+- You have, or will soon have, more than a handful of workload teams asking for subscriptions.
+- You need hybrid connectivity, with ExpressRoute or VPN to on-premises.
+- An auditor or a regulator asks for evidence of central controls.
+- You have people whose job is to run the platform.
 
-Ready to embark on your Azure adventure? Here's what you can do:
+That last one gets skipped the most. A landing zone is software: its policies, modules, and network need someone to maintain them. Without that person, the team works around it.
 
-1. **[Create an Azure Subscription](https://azure.microsoft.com/en-us/free/)**: Sign up for a free Azure account and create your first subscription.
-2. **[Explore Azure Services](https://azure.microsoft.com/en-us/products/)**: Dive into the vast library of Azure services to discover solutions that match your specific needs.
-3. **[Master Entra ID](https://learn.microsoft.com/en-us/training/paths/manage-identity-and-access/)**: Learn how to configure Entra ID to manage user access and secure your applications.
-4. **[Plan for the Future](https://learn.microsoft.com/en-us/azure/cloud-adoption-framework/ready/enterprise-scale/implementation)**: As your company grows, consider exploring Azure Enterprise Scale Landing Zones for a more robust infrastructure.
+For a startup with one or two products, the full version is more platform than product. That gap is the reason for the [Startup-Scale Landing Zone](https://techcommunity.microsoft.com/blog/startupsatmicrosoftblog/introducing-the-startup-scale-landing-zone-get-azure-right-from-day-one/4501566), a project I work on. The four steps in this post are a reasonable minimum if you'd rather do it by hand.
 
-Remember, Microsoft Azure offers a wealth of resources to guide you on your cloud journey. Whether you're a seasoned IT professional or a startup founder just getting started, Microsoft has the tools and support to help your business thrive.
+## A checklist for the first week
 
-This blog post is just the beginning. Stay tuned for future articles where we'll delve deeper into specific Azure services and explore how they can empower your success!
+- [ ] Two emergency accounts created, tested, and alerting
+- [ ] No pipeline signs in with a user account
+- [ ] Roles assigned to groups, Owner limited to very few people
+- [ ] Production, non-production, and sandbox in separate subscriptions
+- [ ] Management group with allowed regions in audit mode
+- [ ] Activity logs going to a central workspace
+- [ ] Budget with an alert on each subscription
+- [ ] IP plan written down, with no overlap with on-premises
+
+If you come from AWS, part of the friction is that accounts and subscriptions look alike and behave differently. I wrote about that in [Why Azure feels harder than AWS](/why-azure-feels-harder-than-aws/).
+
+## Further reading
+
+- [Create and scale Azure subscriptions](https://learn.microsoft.com/azure/cloud-adoption-framework/ready/azure-setup-guide/initial-subscriptions)
+- [Manage emergency access accounts](https://learn.microsoft.com/entra/identity/role-based-access-control/security-emergency-access)
+- [Mandatory MFA for Azure](https://learn.microsoft.com/entra/identity/authentication/concept-mandatory-multifactor-authentication)
+- [Management group recommendations](https://learn.microsoft.com/azure/cloud-adoption-framework/ready/landing-zone/design-area/resource-org-management-groups)
