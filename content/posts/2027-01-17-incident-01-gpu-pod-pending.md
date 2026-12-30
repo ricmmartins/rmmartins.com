@@ -4,7 +4,6 @@ translationKey: "incidente-01-pod-gpu-pending"
 title: "Lab: the training is Pending and the GPU looks free"
 description: "Free AI infrastructure lab: diagnose a GPU pod stuck in Pending on Kubernetes, on your own computer and without a GPU."
 date: 2027-01-17T08:00:00-05:00
-lastmod: 2026-12-30T17:00:00-05:00
 categories:
   - AI
 tags:
