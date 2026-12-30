@@ -119,6 +119,8 @@ Adjust the selector to match the labels your Helm release actually uses.
 | GPU Temperature | `DCGM_FI_DEV_GPU_TEMP` | > 78°C | > 83°C | Thermal throttling |
 | ECC Errors | `DCGM_FI_DEV_ECC_DBE_VOL_TOTAL` | > 0 | > 0 | Degrading hardware |
 
+> **Check your version:** these are the names up to dcgm-exporter 4.8. From 4.9 on, released in November 2026, the default list uses `DCGM_FI_DEV_GPU_UTIL_RATIO` (0 to 1), `DCGM_FI_DEV_FB_USED_BYTES`, and `DCGM_FI_DEV_GPU_TEMP_CELSIUS`. Update both the name and the threshold in your alerts, because a metric that no longer exists raises no error.
+
 > **Nuance:** Low GPU utilization isn't always a problem. Latency-sensitive inference workloads intentionally keep utilization low to maintain fast responses. Check whether the workload optimizes for throughput (training: high utilization expected) or latency (inference: moderate is OK).
 
 ## Azure OpenAI monitoring
