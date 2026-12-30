@@ -32,11 +32,11 @@ Fifth post in the series. In the [previous one](/2026/05/22/gpu-deep-dive-what-h
 
 ## The $4,000 typo
 
-I started the week with a win. I manually provisioned a GPU cluster in East US 2 for an ML experiment: AKS with a `Standard_NC6s_v3` node pool, accelerated networking, GPU drivers, correct taints. It took most of a day, but it worked.
+I started the week with a win. I manually provisioned a GPU cluster in East US 2 for an ML experiment: AKS with a `Standard_NC4as_T4_v3` node pool, accelerated networking, GPU drivers, correct taints. It took most of a day, but it worked.
 
 Three weeks later, the same team needed the setup in West US 3. I figured it would be quick. I opened the portal, glanced at a Slack thread for the SKU, a wiki page for the network config, and trusted my memory for the rest.
 
-Someone fat-fingered the SKU. Instead of `Standard_NC6s_v3`, the autoscaling node pool template pointed at `Standard_D64s_v5`. The training job launched, could not find a CUDA device, and fell back to CPU. Because throughput collapsed, the cluster autoscaler kept adding nodes. Nobody noticed for three days because the job never failed. It just crawled. By the time someone checked, the cluster had burned **about $4,000** on CPU nodes that could not do the job.
+Someone fat-fingered the SKU. Instead of `Standard_NC4as_T4_v3`, the autoscaling node pool template pointed at `Standard_D64s_v5`. The training job launched, could not find a CUDA device, and fell back to CPU. The team queued more workers to compensate, and the cluster autoscaler kept adding nodes for them. Nobody noticed for three days because the job never failed. It just crawled. By the time someone checked, the cluster had burned **about $4,000** on CPU nodes that could not do the job.
 
 That was the last time I provisioned AI infra manually.
 
@@ -74,12 +74,22 @@ When the ML engineer says "I need the same environment from last week," they are
 variable "gpu_vm_size" {
   description = "VM SKU for GPU node pool"
   type        = string
-  default     = "Standard_NC6s_v3"
+  default     = "Standard_NC4as_T4_v3"
 
   validation {
-    condition     = can(regex("^Standard_N", var.gpu_vm_size))
-    error_message = "GPU VM size must be an N-series SKU (e.g., Standard_NC6s_v3, Standard_NC24ads_A100_v4)."
+    condition = contains([
+      "Standard_NC4as_T4_v3",
+      "Standard_NC24ads_A100_v4",
+      "Standard_NC40ads_H100_v5",
+    ], var.gpu_vm_size)
+    error_message = "GPU VM size is not on the approved list."
   }
+}
+
+variable "kubernetes_version" {
+  description = "AKS version. Check: az aks get-versions --location eastus2 -o table"
+  type        = string
+  default     = "1.36"
 }
 
 variable "gpu_max_nodes" {
@@ -89,9 +99,22 @@ variable "gpu_max_nodes" {
 }
 ```
 
-That `validation` block isn't decorative. It catches exactly the mistake from the opening story. Caught at `terraform plan`, not on the invoice.
+That `validation` block isn't decorative. It catches exactly the mistake from the opening story. Caught at `terraform plan`, not on the invoice. And it's an approved list, not a regex like `^Standard_N`. The regex would accept a retired SKU, an NP-series FPGA, or a $98-per-hour node.
 
 ### AKS with GPU node pool
+
+This example uses the `azurerm` 5.x provider, which now requires the `node_provisioning_profile` block. Pin the version. Without that, a `terraform init` on a fresh machine can pull a different major and break the plan for someone who changed nothing:
+
+```hcl
+terraform {
+  required_providers {
+    azurerm = {
+      source  = "hashicorp/azurerm"
+      version = "~> 5.16"
+    }
+  }
+}
+```
 
 ```hcl
 resource "azurerm_kubernetes_cluster" "ai" {
@@ -99,7 +122,7 @@ resource "azurerm_kubernetes_cluster" "ai" {
   location            = azurerm_resource_group.ai.location
   resource_group_name = azurerm_resource_group.ai.name
   dns_prefix          = "aks-ai-${var.environment}"
-  kubernetes_version  = "1.30"
+  kubernetes_version  = var.kubernetes_version
 
   default_node_pool {
     name            = "system"
@@ -114,6 +137,10 @@ resource "azurerm_kubernetes_cluster" "ai" {
 
   identity {
     type = "SystemAssigned"
+  }
+
+  node_provisioning_profile {
+    mode = "Manual"
   }
 
   network_profile {
@@ -158,6 +185,7 @@ terraform {
     container_name       = "tfstate"
     key                  = "ai-platform.terraform.tfstate"
     use_oidc             = true
+    use_azuread_auth     = true
   }
 }
 ```
@@ -170,14 +198,24 @@ az group create --name rg-terraform-state --location eastus2
 az storage account create \
   --name stterraformstate \
   --resource-group rg-terraform-state \
-  --sku Standard_LRS \
-  --encryption-services blob
+  --sku Standard_ZRS \
+  --allow-blob-public-access false \
+  --allow-shared-key-access false
+
+az storage account blob-service-properties update \
+  --account-name stterraformstate \
+  --resource-group rg-terraform-state \
+  --enable-versioning true \
+  --enable-delete-retention true \
+  --delete-retention-days 30
 
 az storage container create \
   --name tfstate \
   --account-name stterraformstate \
   --auth-mode login
 ```
+
+State holds sensitive values in plain text, including passwords Terraform generated. That's why access goes through Entra ID only (`use_azuread_auth`), with no storage account key. The pipeline identity needs the **Storage Blob Data Contributor** role on the container. Versioning is what saves you when state gets corrupted. Storage account names are global, so use your own.
 
 ## Bicep for AI infrastructure
 
@@ -187,14 +225,14 @@ Bicep's advantage: no state file, no backend, no locking. ARM manages everything
 
 ```bicep
 @allowed([
-  'Standard_NC6s_v3'
-  'Standard_NC12s_v3'
+  'Standard_NC4as_T4_v3'
+  'Standard_NC64as_T4_v3'
   'Standard_NC24ads_A100_v4'
   'Standard_NC48ads_A100_v4'
   'Standard_NC96ads_A100_v4'
 ])
 @description('GPU VM size: must be an N-series SKU')
-param vmSize string = 'Standard_NC6s_v3'
+param vmSize string = 'Standard_NC4as_T4_v3'
 
 param vmName string = 'vm-gpu-ai'
 param location string = resourceGroup().location
@@ -226,6 +264,13 @@ resource vm 'Microsoft.Compute/virtualMachines@2024-07-01' = {
   properties: {
     hardwareProfile: {
       vmSize: vmSize
+    }
+    securityProfile: {
+      securityType: 'TrustedLaunch'
+      uefiSettings: {
+        secureBootEnabled: false // the NVIDIA extension doesn't support Secure Boot
+        vTpmEnabled: true
+      }
     }
     osProfile: {
       computerName: vmName
@@ -337,7 +382,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: hashicorp/setup-terraform@v3
         with:
-          terraform_version: "1.9.0"
+          terraform_version: "1.14.0"
       - uses: azure/login@v2
         with:
           client-id: ${{ secrets.AZURE_CLIENT_ID }}
@@ -364,7 +409,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: hashicorp/setup-terraform@v3
         with:
-          terraform_version: "1.9.0"
+          terraform_version: "1.14.0"
       - uses: azure/login@v2
         with:
           client-id: ${{ secrets.AZURE_CLIENT_ID }}
@@ -380,9 +425,11 @@ jobs:
         working-directory: infra
 ```
 
-The flow is simple: PRs run `plan` only. Merges to main run `apply` behind an environment protection rule. Because the pipeline uploads `tfplan` and then downloads that exact file in the apply job, review and execution stay aligned.
+The flow is simple: a PR generates a `plan` for review. The merge to `main` generates **another** `plan`, and that is the one `apply` uses.
 
-**Always pin action versions.** `@v4`, `@v3`, `@v2`. Using `@latest` in production pipelines means an upstream breaking change can take down your deploy when you need it most.
+That detail matters. Between PR approval and merge, someone else may have changed the infrastructure. Set required reviewers on the `ai-infrastructure-prod` environment and read the plan from `main` before approving. That's the one that gets applied, byte for byte. And treat the `tfplan` file as a secret, because it can hold sensitive values too.
+
+**Always pin action versions.** A tag like `@v4` protects you from a new major, but it's mutable: whoever controls the action's repository can point it at different code. In a pipeline that can create and destroy infrastructure, pin to the commit SHA and let Dependabot update it.
 
 ## Governance: guardrails for GPUs
 
@@ -400,11 +447,7 @@ Azure Policy can enforce rules at the subscription level. For AI infra, the high
         },
         {
           "field": "Microsoft.Compute/virtualMachines/sku.name",
-          "in": [
-            "Standard_NC24ads_A100_v4",
-            "Standard_NC48ads_A100_v4",
-            "Standard_ND96asr_v4"
-          ]
+          "like": "Standard_N*"
         },
         {
           "field": "tags['cost-center']",
@@ -419,7 +462,17 @@ Azure Policy can enforce rules at the subscription level. For AI infra, the high
 }
 ```
 
-No cost-center tag = no GPU. Simple and effective.
+No cost-center tag, no GPU. The `like` covers the whole N-series, so new SKUs fall under the rule from day one.
+
+But this policy only sees **standalone VMs**. AKS nodes are VM Scale Set instances and go right past it. To cover node pools, write a rule for the `Microsoft.ContainerService/managedClusters/agentPools` type, and another for `Microsoft.Compute/virtualMachineScaleSets` if you use scale sets directly. This command lists the fields available for each type:
+
+```bash
+az provider show --namespace Microsoft.ContainerService \
+  --expand "resourceTypes/aliases" \
+  --query "resourceTypes[?resourceType=='managedClusters/agentPools'].aliases[].name"
+```
+
+Start with the `audit` effect, see what would have been blocked, and only then switch to `deny`.
 
 ## Closing the loop
 
