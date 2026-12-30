@@ -5,6 +5,7 @@ aliases:
   - /azure-ai-foundry-zero-to-production/
 description: "What I cover when a customer asks how to go from playground to production with Microsoft Foundry (formerly Azure AI Foundry): model selection, Standard vs Priority vs PTU, spillover architecture, APIM as AI Gateway, and production checklist."
 date: 2026-07-30
+lastmod: 2026-12-30T16:00:00-05:00
 categories:
   - Azure
   - AI
@@ -233,7 +234,7 @@ These are mistakes I see repeatedly in production. Most of them seem obvious onc
 | max_tokens too high or missing | Calculate max_tokens per use case | Fewer concurrent requests on PTU |
 | Retry without backoff | Exponential backoff + jitter | Retry storm, cascading 429s |
 
-The max_tokens one is subtle. When a request arrives, Azure estimates its cost from input tokens PLUS the `max_tokens` you asked for. When it finishes, Azure corrects that with the real value. You get the difference back, but only at the end. While the response is being generated, a limit of 4,096 for a typical 200-token answer holds capacity nobody is using and triggers 429s early. [ptucalc.com](https://ptucalc.com) helps with sizing.
+The max_tokens one is subtle. On PTU, when a request arrives, Azure estimates its cost from input tokens PLUS the `max_tokens` you asked for. When it finishes, Azure corrects that with the real value. You get the difference back, but only at the end. While the response is being generated, a limit of 4,096 for a typical 200-token answer holds capacity nobody is using and triggers 429s early. [ptucalc.com](https://ptucalc.com) helps with sizing.
 
 On reasoning models the parameter is `max_completion_tokens` and it includes reasoning tokens. Set it too tight and the answer gets cut before it starts.
 
