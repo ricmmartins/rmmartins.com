@@ -88,7 +88,7 @@ User question → Embedding (query) → Vector DB (search) → Top K chunks → 
 
 ## Practical implementation with Azure AI Search
 
-Let's build a basic RAG pipeline. I use Azure AI Search because it does **hybrid search** (vector + keyword) in the same index, and that's where quality usually improves for technical documentation.
+Let's build a basic RAG pipeline. We'll use Azure AI Search, now listed in the docs as Foundry IQ, because it does **hybrid search** (vector + keyword) in the same index, and that's where quality usually improves for technical documentation.
 
 ### Step 1: Create the resources
 
