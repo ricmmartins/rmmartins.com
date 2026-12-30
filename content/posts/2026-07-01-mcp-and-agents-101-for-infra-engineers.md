@@ -6,6 +6,7 @@ translationKey: "mcp-e-agentes-101-para-engenheiros-de-infra"
 title: "MCP and AI Agents 101 for Infrastructure Engineers"
 description: "What MCP is, how AI agents work, and what changes operationally, explained for infra/SRE engineers with a real AKS example."
 date: 2026-07-01T10:00:00-04:00
+lastmod: 2026-12-30T17:00:00-05:00
 categories:
   - AI
   - Azure
@@ -21,7 +22,7 @@ series:
 ---
 # Chapter 1: MCP and AI Agents 101
 
-At some point in the last few months, someone on your team probably showed up talking about an "AI agent" or an "MCP server" and asked for cluster access, a deployment, or an explanation for the CISO. I wish I'd had a clean mental model before I touched any of this. That's what this post is: no hype, and a real Azure example so this does not stay in slideware.
+At some point in the last few months, someone on your team probably showed up talking about an "AI agent" or an "MCP server" and asked for cluster access, a deployment, or an explanation for the CISO. I wish I'd had a clean mental model before I touched any of this. That's what this post is: no hype, and the official AKS MCP server as the example so this does not stay in slideware.
 
 **tl;dr**
 - An agent is a model plus tools, execution logic, and memory.
@@ -72,7 +73,7 @@ Think of it as a runbook executed by an LLM instead of a human staring at Conflu
 
 When you give a model the definition of a tool (name, description, parameter schema), it doesn't execute anything. It emits a data structure saying "I'd like to call `get_pod_logs` with `namespace=prod, pod=checkout-7f9c`." Whoever actually executes that is your code (the "host"), which takes that JSON, runs the real function, and hands the result back to the model to keep reasoning. The model never touches anything directly. It only suggests calls.
 
-That detail sounds minor, but it's why a tool's **description** matters as much as the code behind it. A common scenario once you start testing this for real: you stand up an agent with a logs tool whose description doesn't mention a line limit or pagination. In production, a crash-looping pod generates 40,000 lines. The model calls the tool, gets back a payload too large to reason about properly, tries again with a different time window, then switches pods, then goes back to the first one. Ten calls later, a task that should have cost pennies turned into a double-digit API bill, and nobody is any closer to understanding why the pod crashed. The root cause wasn't the model "hallucinating"; it was an incomplete tool description. It's the kind of bug that doesn't show up in any tutorial, only in production.
+That detail sounds minor, but it's why a tool's **description** matters as much as the code behind it. A scenario that is easy to reproduce: you stand up an agent with a logs tool whose description doesn't mention a line limit or pagination. In production, a crash-looping pod generates 40,000 lines. The model calls the tool, gets back a payload too large to reason about properly, tries again with a different time window, then switches pods, then goes back to the first one. Every result stays in the history and is sent again on the next call. At 50,000 tokens per result, ten rounds add up to 2.75 million input tokens, about $7 on `gpt-5.4` at list price without caching, and nobody is any closer to understanding why the pod crashed. The defect is in the tool: it does not state the limit in its description and does not enforce one in code. The second part matters more, because the model can ignore a description but cannot get past a cap applied by the server.
 
 ## And this is where MCP comes in
 
@@ -127,23 +128,32 @@ The architecture has three pieces:
 - **MCP Client**: lives inside the host, keeps a 1-to-1 connection with each server.
 - **MCP Server**: the process that exposes capabilities, either local over `stdio` or remote over Streamable HTTP, usually with TLS and auth in front of it.
 
+The [July 28, 2026 specification](https://modelcontextprotocol.io/specification/2026-07-28/changelog) made the protocol stateless. Each request carries the protocol version and the client's capabilities, and the server advertises what it supports (`tools`, `resources`, `prompts`) through `server/discover`. In earlier versions this was negotiated once per connection, with `initialize` and `notifications/initialized`. You will keep running into that handshake for a while, because clients and servers migrate at different speeds. When a new client cannot connect to an old server, check the protocol version first.
+
 And what a server exposes are three kinds of primitives: **tools** (actions, verbs like `scale_deployment`), **resources** (data that can become context, nouns like a log or a document), and **prompts** (reusable templates the server suggests the model use for a specific task).
 
-## A real example: an SRE agent talking to AKS via MCP
+## A concrete example: an SRE agent talking to AKS via MCP
 
-To leave theory behind: Microsoft itself maintains an open-source MCP server for AKS, `aks-mcp`, in the Azure GitHub organization. It exposes components you toggle individually: `az_cli`, `monitor`, `detectors`, `advisor`, `kubectl`, `helm`, `network`, `compute`, `fleet`, `cilium`, and `hubble`. You spin it up like this:
+To leave theory behind: Microsoft itself maintains an open-source MCP server for AKS, `aks-mcp`, in the Azure GitHub organization. It exposes components you toggle individually. In v0.0.24 there are seven: `aks`, `kubernetes`, `monitor`, `advisor`, `detectors`, `fleet`, and `gadget`. You spin it up like this:
 
-```
+```bash
 ./aks-mcp --transport stdio \
   --access-level readonly \
-  --enabled-components monitor,detectors,kubectl
+  --enabled-components monitor,detectors,kubernetes \
+  --default-aks-resource-id "$AKS_RESOURCE_ID"
 ```
+
+The `monitor` and `detectors` components query Azure, so they need the cluster's resource ID. The `kubernetes` component uses the current context in your kubeconfig, which may point at a different cluster. Check both before you trust the diagnosis.
+
+> **The version matters here.** [v0.0.24](https://github.com/Azure/aks-mcp) rewrote the contract. The old components `az_cli`, `kubectl`, `helm`, `network`, `compute`, `cilium`, and `hubble` are rejected at startup, and `stdio` is the only transport left. Tutorials that mention `call_az` and `call_kubectl` describe earlier versions. Pin the version you validated.
 
 From there, any MCP-compatible host, including the official AKS extension for VS Code, Claude, Copilot Chat, and Cursor, sees those capabilities as tools available to the model.
 
-Scenario: 3 a.m., a crash-looping pod alert in production. Instead of opening five tabs (Azure Monitor, a terminal with `kubectl`, Resource Health, and Advisor), you ask the agent "why did the checkout pod crash again?" The model, seeing the available tools, decides the sequence on its own: it calls `detectors` to see if AKS has already flagged a known issue in the network mesh or control plane, calls `monitor` to pull CPU and memory metrics for the node, calls `kubectl` to grab the pod's recent events. You never wrote that script. It emerged from the combination of the question and the tools available at the time.
+Scenario: 3 a.m., a crash-looping pod alert in production. Instead of opening five tabs (Azure Monitor, a terminal with `kubectl`, Resource Health, and Advisor), you ask the agent "why did the checkout pod crash again?" The model, seeing the available tools, decides the sequence on its own: it uses the `kubernetes` tools to read the pod's events and logs, the `detectors` tools to see if AKS has already flagged a known issue in the cluster, and the `monitor` tools to pull node metrics. You never wrote that script. It emerged from the combination of the question and the tools available at the time.
 
-The detail that matters most on the operations side is `--access-level readonly`. It isn't just another parameter; it's the single most important guardrail on the whole server. Without it, this same agent could, in theory, decide to "fix" the problem by scaling the deployment or restarting a node on its own. With `readonly`, it can only look.
+The detail that matters most on the operations side is `--access-level readonly`. It is the default, and it is worth spelling out so nobody changes it without noticing. With `readwrite` or `admin`, this same agent could decide to "fix" the problem by changing the deployment on its own.
+
+The flag limits the tools the server offers, not what the credential can do. If the kubeconfig belongs to a cluster-admin, the MCP process is your only protection. Give it an identity with read-only RBAC, and writes fail even if someone flips the flag. Reading has its own risk: logs and environment variables can hold secrets, and whatever the tool reads goes to the model.
 
 ## Building an agent from scratch
 
@@ -154,46 +164,75 @@ It starts with model choice, a trade-off between cost, latency, and reasoning qu
 The part that most decides whether the agent works well or poorly, though, is the tool definitions. Each tool's description is literally the instruction manual the model reads to decide whether and how to use it, as we saw in the giant-log example above. "Update resource" leads to misuse; "scale a Kubernetes deployment to N replicas, requires namespace and deployment name, do not use on StatefulSets" leads to correct use.
 
 ```python
-# pip install mcp
-from mcp.server.fastmcp import FastMCP
+# pip install "mcp>=2,<3" kubernetes
+from kubernetes import client, config
+from mcp.server import MCPServer
+from mcp.server.mcpserver.exceptions import ToolError
 
-mcp = FastMCP("k8s-ops")
+mcp = MCPServer("k8s-ops")
+MAX_REPLICAS = 20  # enforced by the server, not by the description
+
 
 @mcp.tool()
-def scale_deployment(namespace: str, deployment: str, replicas: int) -> str:
+def scale_deployment(
+    namespace: str, deployment: str, replicas: int, dry_run: bool = True
+) -> str:
     """Scales a Kubernetes Deployment to the given number of replicas.
-    Do not use on StatefulSets. Requires the exact namespace and name."""
-    # the real call to the K8s API goes here
-    return result
+    Do not use on StatefulSets. Requires the exact namespace and name.
+    With dry_run=true the API server validates the change without applying it."""
+    if not 1 <= replicas <= MAX_REPLICAS:
+        raise ToolError(f"replicas must be between 1 and {MAX_REPLICAS}")
+    config.load_config()  # local kubeconfig or the pod's service account
+    client.AppsV1Api().patch_namespaced_deployment_scale(
+        name=deployment,
+        namespace=namespace,
+        body={"spec": {"replicas": replicas}},
+        dry_run="All" if dry_run else None,
+        _request_timeout=10,
+    )
+    action = "validated" if dry_run else "requested"  # accepted by the API, not converged yet
+    return f"{action}: {deployment} in {namespace} with {replicas} replicas"
+
 
 if __name__ == "__main__":
     mcp.run(transport="stdio")
 ```
 
-That's the real pattern from the official Python SDK (`mcp.server.fastmcp.FastMCP`): the decorator pulls the function's name, type hints, and docstring automatically to generate the JSON schema the model reads, which is why the docstring isn't a comment but the interface. You register the function, pick a transport (`stdio` for local use, `streamable-http` for remote, multi-user use, with OAuth if exposed externally), and any compatible host automatically sees that capability.
+That's the pattern from the official Python SDK in version 2.x (`mcp.server.MCPServer`). In 1.x the same class was called `FastMCP` and lived in `mcp.server.fastmcp`, an import that fails if you install the current version. The decorator pulls the function's name, type hints, and docstring automatically to generate the JSON schema the model reads, which is why the docstring isn't a comment but the interface. You register the function, pick a transport (`stdio` for local use, `streamable-http` for remote, multi-user use, with OAuth if exposed externally), and any compatible host automatically sees that capability.
+
+Look at what the return value claims. The Kubernetes API accepts the change and answers before the new pods exist. If the tool returned "scaled successfully," the model would move on with a rollout that may be stuck waiting for a node. The text says "requested," and confirming the result is the job of a read tool.
+
+`ToolError` is deliberate too. In SDK 2.x, the text of an ordinary exception stays in the server log and the model only gets "Error executing tool". With `ToolError`, it reads the reason and can fix the argument.
 
 On top of all that sits the execution loop itself: the orchestrator that sends the prompt and tools to the model, receives the intent to call something, executes it for real, returns the result, and repeats, always with an iteration limit, because without one a confused agent can loop calling the same tool over and over and every call is a billed API request. And finally, memory: how much of the conversation fits in the context window, whether you need to fetch outside information (RAG), whether you need to persist state across sessions.
 
 ## Building an MCP server
 
-Building a server is simpler than it sounds, and in practice you'll rarely start from zero. Today there are official SDKs in Python, TypeScript, Java, Kotlin, C#, and Swift (plus community implementations in Rust and Go), and a rapidly growing ecosystem of public servers already built: databases, GitHub, Slack, and in your specific case, all of Azure through servers like `aks-mcp`. Before writing a single line of code, it's worth checking whether what you need already exists.
+Building a server is simpler than it sounds, and in practice you'll rarely start from zero. Today there are [official SDKs](https://modelcontextprotocol.io/docs/sdk) in Python, TypeScript, C#, Go, Rust, Ruby, Swift, Java, PHP, and Kotlin, and a large ecosystem of public servers: databases, GitHub, Slack, and in your specific case, Azure, with `aks-mcp` and the Azure MCP Server. Before writing a single line of code, it's worth checking whether what you need already exists. Check who maintains it too: a third-party MCP server runs with whatever credential you give it.
 
-When it's genuinely worth building one yourself, the heart of a server looks close to this:
+When it's genuinely worth building one yourself, the work is repeating the pattern above for each operation and enforcing the limits in code. This is the logs tool from the earlier scenario, now with a cap. It goes in the same file, before `mcp.run`:
 
 ```python
-from mcp.server.fastmcp import FastMCP
-
-mcp = FastMCP("k8s-ops")
-
 @mcp.tool()
-def scale_deployment(namespace: str, deployment: str, replicas: int) -> str:
-    """Scales a Kubernetes Deployment to the given number of replicas.
-    Do not use on StatefulSets. Requires the exact namespace and name."""
-    # the real call to the K8s API goes here
-    return result
+def get_pod_logs(
+    namespace: str, pod: str, tail_lines: int = 200, previous: bool = False
+) -> str:
+    """Returns the last log lines of a pod, at most 500 lines or 64 KB.
+    Set previous=true to read the container that crashed before the last restart.
+    To see older lines, narrow the search with another tool. Do not repeat this call
+    with the same arguments."""
+    config.load_config()
+    return client.CoreV1Api().read_namespaced_pod_log(
+        name=pod,
+        namespace=namespace,
+        tail_lines=max(1, min(tail_lines, 500)),  # the model can ask for 40,000; it gets 500
+        limit_bytes=65536,  # log lines have no fixed size
+        previous=previous,
+        _request_timeout=10,
+    )
 ```
 
-You register the function, expose the schema, choose the transport, and any compatible host automatically sees that capability.
+`previous` is there because of the crash loop: without it, you read the logs of the container that just started, not the one that died.
 
 If you want to test this tonight without standing up a host at all, the fastest path is the MCP Inspector: `npx @modelcontextprotocol/inspector` points at any server, yours or a ready-made one like `aks-mcp`, and lets you browse its tools, call each one manually, and watch the raw JSON-RPC go back and forth. It's the most direct way to understand the protocol before you put a model in the loop.
 
@@ -207,7 +246,7 @@ One side note: there's also A2A (the Agent-to-Agent Protocol), which solves a di
 
 ## What this changes operationally
 
-The `aks-mcp` example already hinted at what changes on your side: an MCP server frequently carries real credentials, such as kubeconfig, API keys, and database tokens, and deserves exactly the same rigor as any other service with privileged access: secrets in a vault, rotation, minimum necessary scope per tool. The `--access-level readonly` and `--enabled-components` flags on the server are the literal application of that principle: you don't give the agent more capability than the task requires, the same way you wouldn't give a service principal more than it needs.
+The `aks-mcp` example already hinted at what changes on your side: an MCP server frequently carries real credentials, such as kubeconfig, API keys, and database tokens, and deserves exactly the same rigor as any other service with privileged access: secrets in a vault, rotation, minimum necessary scope per tool. The `--access-level readonly` and `--enabled-components` flags on the server, together with a read-only identity, are the literal application of that principle: you don't give the agent more capability than the task requires, the same way you wouldn't give a service principal more than it needs.
 
 There's also an attack vector that doesn't exist in traditional automation: if a tool returns outside content, such as a log, an email, or the body of a web page, that content can contain instructions the model tries to follow as if they came from the user. Treat all external data as untrusted, the same way you'd treat user input in a web application. And any tool with the power to destroy something, like `delete_resource`, `scale_to_zero`, or restarting a node, shouldn't be autonomous; think of it as an approval gate in a pipeline, not a button the agent presses on its own.
 

@@ -4,8 +4,9 @@ aliases:
   - "/2026/05/14/data-and-storage-for-ai-workloads/"
 translationKey: "dados-e-storage-para-workloads-de-ai"
 title: "Data and storage for AI workloads: the bottleneck nobody sees"
-description: "Expensive GPUs sitting idle waiting for slow disk is the #1 problem in AI infrastructure. Learn how to diagnose data starvation, choose the right storage, and build a pipeline that keeps GPUs fed."
+description: "Expensive GPUs often sit idle waiting for slow storage. Learn how to diagnose data starvation, choose the right storage, and build a pipeline that keeps GPUs fed."
 date: 2026-05-14T10:00:00-04:00
+lastmod: 2026-12-30T17:00:00-05:00
 categories:
   - AI
   - Azure
@@ -23,11 +24,11 @@ series:
 
 This is the second post in the series where I translate AI into the language of infrastructure engineers. In the [first post](/2026/05/10/ai-for-infrastructure-engineers-why-ai-needs-you/), I showed that AI is just another workload and that your infra skills already prepare you more than you think.
 
-Now for the bottleneck **everyone ignores**: storage. It is the hidden villain behind performance problems in almost every AI project I've seen.
+Now for a bottleneck that is easy to miss: storage. A slow data path doesn't raise an error. It shows up as a GPU that looks underused.
 
 **tl;dr**
 
-- Storage is usually the first bottleneck in AI training.
+- Storage is one of the first places to look when training is slow and the GPUs are underused.
 - Keep durable data in Blob or Data Lake, but cache the active working set on local NVMe.
 - Check GPU, disk, and network metrics together before blaming the model or the GPUs.
 
@@ -41,11 +42,13 @@ You remote in and pull the metrics:
 
 - **GPU utilization**: 12%
 - **GPU memory**: one-third of total
-- **Disk I/O**: 100%, read throughput crawling at 60 MB/s
+- **Read throughput from the share**: stuck at 60 MB/s
 
 The team stored 2 TB of training images on an Azure Files Standard HDD share, mounted over SMB. Your storage design is **starving** the most expensive hardware in the rack.
 
-This story plays out at organizations every week. Teams spend serious money on GPUs and then discover that the data pipeline, the part **we** in infra own, is the real bottleneck.
+The number is not random. On HDD file shares, a single file tops out at [60 MiB/s and 1,000 IOPS](https://learn.microsoft.com/azure/storage/files/storage-files-scale-targets), so a dataset packed into a few large archives read one at a time hits that ceiling no matter how big the share is. At 60 MB/s, one pass over 2 TB takes more than nine hours. The four-hour estimate was never possible.
+
+Teams spend serious money on GPUs and then discover that the data pipeline, the part **we** in infra own, is the real bottleneck.
 
 ## Why everything starts with data
 
@@ -68,13 +71,11 @@ If you already manage storage, networking, and access control, you already under
 
 ## Data starvation: the invisible bottleneck
 
-The counterintuitive truth about AI infrastructure is simple: **the most common cause of low GPU utilization is storage**.
-
 When the data loader can't feed batches to the GPU fast enough, the GPU sits idle waiting for data. This is called *data starvation*, and it turns an expensive GPU cluster into an expensive space heater.
 
 ### How to diagnose
 
-If a data scientist reports suspiciously low GPU utilization, **check storage before investigating anything else**. Nine times out of ten, the problem is one of these:
+If a data scientist reports suspiciously low GPU utilization, **check the data path early**. It is quick to rule out, and these are the usual suspects:
 
 1. Training data on **Standard HDD**
 2. Remote mount **without caching**
@@ -83,26 +84,33 @@ If a data scientist reports suspiciously low GPU utilization, **check storage be
 Classic data starvation signals:
 
 ```bash
-# GPU utilization: if below 80% during training, storage is almost certainly the cause
+# GPU utilization: repeated drops to near zero between batches suggest the GPU is waiting
 nvidia-smi dmon -s u -d 5
 
-# Disk I/O: if at 100% with low GPU, classic bottleneck
+# Local disks and the NVMe cache (iostat does not see SMB, NFS, or BlobFuse2 mounts)
 iostat -x 1 5
 
-# Network (if dataset is remote): actual throughput vs capacity
+# Remote dataset: throughput arriving over the network
 sar -n DEV 1 5
+
+# Per-mount detail for NFS and SMB
+nfsiostat 1 5
+cat /proc/fs/cifs/Stats
 ```
+
+The remote mount is where people get fooled. An SMB share, an NFS share, and a BlobFuse2 mount are not block devices, so `iostat` can show an idle disk while the job waits on the network. Look at `sar` and at the mount statistics before you clear storage.
 
 The diagnostic pattern is simple:
 
 | GPU Util | CPU Util | Disk I/O | Diagnosis |
 |----------|----------|----------|-----------|
-| Low | Low | High | **Data starvation**: storage can't feed data fast enough |
+| Low | Low, with high `iowait` | High | **Data starvation** on a local disk: often the cache sitting on the OS disk |
+| Low | Low | Low, with network flat at a ceiling | **Data starvation** on a remote mount: the share, the account, or the VM's network limit |
 | Low | High | Low | CPU preprocessing is the bottleneck (heavy data augmentation) |
 | High | High | High | Everything working well, balanced system |
-| Low | Low | Low | Problem in model code or wrong batch size |
+| Low | Low | Low, with little network traffic | Problem in model code, synchronization between GPUs, or batch size |
 
-> ⚠️ **Rule of thumb**: A five-minute storage fix can turn a three-day training run into an overnight one. Always start with storage.
+To confirm it, run the same training step with synthetic data generated in memory. If GPU utilization goes up and step time drops, the problem is in the data path. If nothing changes, stop tuning storage and look at the model code and GPU-to-GPU communication.
 
 ## Choosing the right storage: the decision matrix
 
@@ -110,18 +118,22 @@ This is the highest-impact decision you'll make for AI workload performance. Her
 
 | Storage | Best for | Throughput | Latency | Cost | Don't use when |
 |---------|----------|------------|---------|------|----------------|
-| **Blob Storage** | Datasets, artifacts, checkpoints | Up to 60 Gbps/account | Moderate (ms) | Low (~$0.018/GB/month) | You need native POSIX without a mount |
-| **Data Lake Gen2** | Analytical pipelines, versioned datasets | Up to 60 Gbps/account | Moderate (ms) | Low | Simple workload that doesn't need granular ACLs |
-| **Local NVMe** | Training scratch, data loader cache | 3-7 GB/s per disk | Ultra-low (μs) | Included with the VM | You need persistence (data is lost on deallocation) |
-| **Azure Files (NFS)** | Shared datasets across nodes | Up to 10 Gbps (premium) | Low-moderate | Moderate | Single-node workload where local NVMe is enough |
-| **Azure Files (SMB)** | Legacy compatibility, Windows | Up to 4 Gbps (premium) | Moderate | Moderate | High-performance Linux training |
+| **Blob Storage** | Datasets, artifacts, checkpoints | No fixed account cap on standard accounts; limits apply per blob and per prefix | Moderate (ms) | Low (~$0.018/GB/month, Hot LRS in East US 2, December 2026) | You need native POSIX without a mount |
+| **Data Lake Gen2** | Analytical pipelines, versioned datasets | Same platform as Blob | Moderate (ms) | Low | Simple workload that doesn't need granular ACLs |
+| **Local NVMe** | Training scratch, data loader cache | GB/s per disk, varies by VM size | Ultra-low (μs) | Included with the VM | You need persistence (data is lost on deallocation) |
+| **Azure Files (NFS)** | Shared datasets across nodes | Up to ~10 GiB/s per SSD share, depending on provisioning; ~2 GiB/s per file | Low-moderate | Moderate | Single-node workload where local NVMe is enough |
+| **Azure Files (SMB)** | Legacy compatibility, Windows | Up to ~10 GiB/s per SSD share, depending on provisioning; ~3 GiB/s per file | Moderate | Moderate | High-performance Linux training |
 | **Cosmos DB** | Feature stores, real-time inference | N/A (request-based) | Single-digit ms | Higher | Storing raw training datasets |
 
-The most common production pattern is a **two-tier approach**: store raw datasets in Blob Storage or Data Lake Gen2 for durability and cost, then stage the active working set to local NVMe for performance.
+Older material quotes a fixed cap of 60 Gbps per storage account. For standard accounts, Blob now [scales with the data footprint](https://learn.microsoft.com/azure/storage/common/scalability-targets-standard-account) and the limits that hurt are smaller in scope: about 5,500 read requests per second on one blob and 3,500 write requests per second on one partitioned prefix. Past that you get `503` responses. Millions of small images under a single hot prefix run into this well before bandwidth does. Packing samples into larger shards (WebDataset, TFRecord, Parquet), spreading prefixes, and retrying with exponential backoff all help.
+
+A common production pattern is a **two-tier approach**: store raw datasets in Blob Storage or Data Lake Gen2 for durability and cost, then stage the active working set to local NVMe for performance.
 
 **Blob is your warehouse. NVMe is your workbench.**
 
-> ⚠️ **Never use Standard HDD for training.** The IOPS and throughput limits are orders of magnitude below what GPUs need. A single A100 can consume data faster than Standard HDD-backed storage can serve it.
+The pattern breaks down when many nodes need the same large dataset at once, or when the working set doesn't fit on the local disk. Every node then downloads its own copy, and the job waits for it. In that case, look at [Azure Managed Lustre](https://learn.microsoft.com/azure/azure-managed-lustre/), a shared parallel file system that can import from and export to Blob. You pay for provisioned capacity even when no job is running, so it makes sense when the GPUs it keeps busy cost more than the file system.
+
+> ⚠️ **Never use Standard HDD for training.** The per-file limits and latency are a poor fit for data loaders that read thousands of samples per second. How much you need depends on the model: multiply samples per second by the average sample size, then by the number of GPUs.
 
 ## The recommended pattern: Blob + NVMe + BlobFuse2
 
@@ -129,25 +141,65 @@ Most ML frameworks (PyTorch, TensorFlow) expect training data accessible through
 
 BlobFuse2 has two caching modes, and choosing the right one matters:
 
-- **File cache**: Downloads entire files to a local cache before serving reads. **Use for training** because datasets are read repeatedly across multiple epochs.
+- **File cache**: Downloads entire files to a local cache before serving reads. **Use for training** when the dataset is read repeatedly across epochs and fits on the local disk. The first `open()` of each file waits for the whole download, so the first epoch is slow unless you preload.
 - **Block cache (streaming)**: Streams in chunks without downloading the complete file. Use for preprocessing or inference on large media files.
+
+### Prepare the local NVMe
+
+Don't assume `/mnt/resource` is NVMe. On many sizes it is the regular temp disk, and the NVMe disks show up separately, raw and unformatted. [NC A100 v4](https://learn.microsoft.com/azure/virtual-machines/sizes/gpu-accelerated/nca100v4-series), for example, has a small temp disk plus one to four 960 GiB NVMe disks.
+
+```bash
+# Local NVMe disks show the model "Microsoft NVMe Direct Disk"
+lsblk -d -o NAME,SIZE,MODEL,MOUNTPOINT
+
+# Example with two local disks in RAID 0. Check the names above first:
+# mkfs erases whatever is on the device.
+sudo mdadm --create /dev/md0 --level=0 --raid-devices=2 /dev/nvme0n1 /dev/nvme1n1
+sudo mkfs.xfs /dev/md0
+sudo mkdir -p /mnt/nvme
+sudo mount /dev/md0 /mnt/nvme
+```
+
+With a single disk, skip `mdadm` and format the device directly. RAID 0 has no redundancy, which is fine for a cache. The disks come back [raw after a stop/deallocate](https://learn.microsoft.com/azure/virtual-machines/enable-nvme-temp-faqs), so put these steps in the VM's startup script. If you leave it to memory, `/mnt/nvme` becomes an ordinary folder on the OS disk and the cache fills it up.
 
 ### Mount with file cache for training
 
-Assume `config.yaml` already points at the target storage account and uses managed identity.
+This is a minimal `config.yaml` with managed identity:
+
+```yaml
+components:
+  - libfuse
+  - file_cache
+  - attr_cache
+  - azstorage
+
+file_cache:
+  path: /mnt/nvme/blobfuse2cache
+  timeout-sec: 86400      # keep files between epochs
+  max-size-mb: 800000     # leave headroom on the disk
+
+azstorage:
+  type: adls              # use "block" if the account has no hierarchical namespace
+  account-name: <storage-account>
+  container: training-data
+  mode: msi
+  # appid: <client-id>    # needed with a user-assigned identity
+```
+
+`timeout-sec` matters more than it looks. The default is two minutes, so files from the first epoch can be evicted before the second one and downloaded again.
 
 ```bash
-# Create cache directory on fast local storage (NVMe temp disk)
-sudo mkdir -p /mnt/resource/blobfuse2cache
-sudo chown $(whoami) /mnt/resource/blobfuse2cache
+# Create the cache directory on the local NVMe
+sudo mkdir -p /mnt/nvme/blobfuse2cache
 
 # Create mount point
 sudo mkdir -p /mnt/training-data
 
-# Mount with file cache
+# Mount with file cache. --allow-other lets the training user read a mount made with sudo
 sudo blobfuse2 mount /mnt/training-data \
   --config-file=./config.yaml \
-  --tmp-path=/mnt/resource/blobfuse2cache
+  --tmp-path=/mnt/nvme/blobfuse2cache \
+  --allow-other
 ```
 
 ### Preload: data ready before training starts
@@ -156,11 +208,14 @@ sudo blobfuse2 mount /mnt/training-data \
 # Mount with preload: downloads data to cache at mount time
 sudo blobfuse2 mount /mnt/training-data \
   --config-file=./config.yaml \
-  --tmp-path=/mnt/resource/blobfuse2cache \
+  --tmp-path=/mnt/nvme/blobfuse2cache \
+  --allow-other \
   --preload
 ```
 
-> 💡 **Always** point `--tmp-path` to the VM's local NVMe disk (`/mnt/resource` on Azure VMs), not the OS disk. That gives the BlobFuse2 cache the lowest possible latency. On ND-series GPU VMs, the local temp disk can deliver 3-7 GB/s of read throughput.
+> ⚠️ `--preload` makes the mount [read-only and turns off eviction](https://learn.microsoft.com/azure/storage/blobs/blobfuse2-configure-caching). The whole container has to fit on the cache disk. If it doesn't, the load stops partway and files that weren't cached can't be opened until you free space by hand. The 2 TB dataset from the story doesn't fit on a single 960 GiB NVMe disk. Write checkpoints through a separate mount.
+
+> 💡 **Always** point `--tmp-path` to the VM's local NVMe disk, not the OS disk. Confirm with `df -h /mnt/nvme/blobfuse2cache` before you start the job.
 
 ### AzCopy for bulk data ingestion
 
@@ -170,8 +225,8 @@ When you need to move large datasets into Azure (or between storage accounts), A
 # Login with Microsoft Entra ID
 azcopy login
 
-# Copy an entire dataset directory to Blob Storage
-azcopy copy './local-dataset/' \
+# Copy the contents of the directory to v1/ (without the *, AzCopy creates v1/local-dataset/)
+azcopy copy './local-dataset/*' \
   "https://${STORAGE_ACCOUNT}.blob.core.windows.net/training-data/v1/" \
   --recursive
 
@@ -198,7 +253,8 @@ Forget storage account keys. They're static, shareable, and hard to rotate. Mana
 # Assign Storage Blob Data Reader to a VM's managed identity
 az role assignment create \
   --role "Storage Blob Data Reader" \
-  --assignee <managed-identity-principal-id> \
+  --assignee-object-id <managed-identity-principal-id> \
+  --assignee-principal-type ServicePrincipal \
   --scope "/subscriptions/<sub-id>/resourceGroups/<rg>/providers/Microsoft.Storage/storageAccounts/<account>"
 ```
 
@@ -212,7 +268,7 @@ Data scientists frequently copy data to local machines, shared drives, or unmana
 
 ## Hands-on: end-to-end optimized storage for AI
 
-Here is a complete flow: provision, transfer, mount, and validate. The Azure CLI commands use `--auth-mode login`, and BlobFuse2 uses managed identity in `config.yaml`. No storage keys anywhere.
+Here is a complete flow: provision, transfer, mount, and validate. The storage account is created with shared keys turned off, so data access goes through Microsoft Entra ID: your user for the upload, the VM's managed identity for the mount.
 
 ### 1. Create the storage account with Data Lake Gen2
 
@@ -233,7 +289,8 @@ az storage account create \
   --kind StorageV2 \
   --enable-hierarchical-namespace true \
   --min-tls-version TLS1_2 \
-  --allow-blob-public-access false
+  --allow-blob-public-access false \
+  --allow-shared-key-access false
 ```
 
 ### 2. Configure RBAC (no keys!)
@@ -247,9 +304,22 @@ az role assignment create \
   --assignee-object-id $USER_OBJECT_ID \
   --assignee-principal-type User \
   --scope "/subscriptions/$SUBSCRIPTION_ID/resourceGroups/$RESOURCE_GROUP/providers/Microsoft.Storage/storageAccounts/$STORAGE_ACCOUNT"
+
+# The VM that mounts the data needs its own role
+VM_NAME="<gpu-vm-name>"
+VM_PRINCIPAL_ID=$(az vm identity assign \
+  --name $VM_NAME \
+  --resource-group $RESOURCE_GROUP \
+  --query systemAssignedIdentity -o tsv)
+
+az role assignment create \
+  --role "Storage Blob Data Reader" \
+  --assignee-object-id $VM_PRINCIPAL_ID \
+  --assignee-principal-type ServicePrincipal \
+  --scope "/subscriptions/$SUBSCRIPTION_ID/resourceGroups/$RESOURCE_GROUP/providers/Microsoft.Storage/storageAccounts/$STORAGE_ACCOUNT"
 ```
 
-> Role assignments take 1-2 minutes to propagate. Wait before proceeding.
+> Role assignments can take [up to 10 minutes](https://learn.microsoft.com/azure/storage/blobs/assign-azure-role-data-access) to propagate. A `403` right after this step usually means you need to wait, not that the role is wrong. The VM that writes checkpoints needs `Storage Blob Data Contributor` on the checkpoint container.
 
 ### 3. Create container and transfer data
 
@@ -261,21 +331,23 @@ az storage container create \
 
 # For large datasets, use AzCopy
 azcopy login
-azcopy copy './local-dataset/' \
+azcopy copy './local-dataset/*' \
   "https://${STORAGE_ACCOUNT}.blob.core.windows.net/training-data/v1/" \
   --recursive
 ```
 
 ### 4. Mount with BlobFuse2 and NVMe cache
 
+On the GPU VM, with the NVMe already mounted at `/mnt/nvme` and `config.yaml` filled in as shown earlier:
+
 ```bash
-sudo mkdir -p /mnt/resource/blobfuse2cache
-sudo chown $(whoami) /mnt/resource/blobfuse2cache
+sudo mkdir -p /mnt/nvme/blobfuse2cache
 sudo mkdir -p /mnt/training-data
 
 sudo blobfuse2 mount /mnt/training-data \
   --config-file=./config.yaml \
-  --tmp-path=/mnt/resource/blobfuse2cache \
+  --tmp-path=/mnt/nvme/blobfuse2cache \
+  --allow-other \
   --preload
 ```
 
@@ -290,26 +362,27 @@ nvidia-smi dmon -s u -d 5 &
 iostat -x 1 5
 ```
 
-If `nvidia-smi` shows GPU util above 80% and `iostat` isn't pegged at 100%, your data pipeline is healthy.
+If GPU utilization stays steady and step time matches the run with synthetic data, the data pipeline is keeping up. Don't read too much into `%util` in `iostat`: NVMe serves many requests in parallel, so 100% there means the disk was busy the whole time, which is different from being at its limit. Compare throughput and `r_await`.
 
 ## Exit checklist
 
 Before handing off storage for an AI workload:
 
-- [ ] Active training data is staged on **premium or local storage** (Premium Files or local NVMe), never Standard HDD
-- [ ] BlobFuse2 cache points to **local NVMe** (`/mnt/resource`), not the OS disk
+- [ ] Active training data is staged on **SSD or local storage** (SSD file shares or local NVMe), never Standard HDD
+- [ ] BlobFuse2 cache points to **local NVMe** (checked with `lsblk` and `df`), not the OS disk
 - [ ] Access via **managed identity + RBAC**, no storage keys
 - [ ] Data classified **before** entering the pipeline
-- [ ] Storage sized for **10× current data** (datasets multiply with augmentation and versioning)
+- [ ] Storage sized for **dataset growth** (versions, augmented copies, and checkpoints), with the working set still fitting on the NVMe
 - [ ] **Throughput and IOPS** alerts configured
-- [ ] Checkpoints writing back to **Blob Storage** for durability
+- [ ] Checkpoints writing back to **Blob Storage** through a writable path, separate from the preloaded mount
 
 ## Closing the loop
 
-That midnight ticket was not a GPU failure. It was a storage design failure. Once you line up GPU utilization, disk saturation, and cache placement, the root cause becomes obvious.
+That midnight ticket was not a GPU failure. It was a storage design failure. GPU utilization, throughput on the mount, and cache placement, read side by side, point to the cause.
 
 ## Further reading
 
+- [Scalability targets for standard storage accounts](https://learn.microsoft.com/azure/storage/common/scalability-targets-standard-account)
 - [What is BlobFuse?](https://learn.microsoft.com/en-us/azure/storage/blobs/blobfuse2-what-is)
 - [Copy or move data to Azure Storage by using AzCopy v10](https://learn.microsoft.com/en-us/azure/storage/common/storage-use-azcopy-v10)
 - [NFS file shares in Azure Files](https://learn.microsoft.com/en-us/azure/storage/files/files-nfs-protocol)

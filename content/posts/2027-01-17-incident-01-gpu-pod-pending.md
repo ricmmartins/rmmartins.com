@@ -103,6 +103,12 @@ kubectl -n ml-team describe pod -l app=training-7b
 
 The GPU node rejects pods that don't tolerate the `sku=gpu` taint. The other node is the control plane and doesn't matter here.
 
+If your `kind` created a Kubernetes 1.35 cluster, the message doesn't say which taint it is. You only get `2 node(s) had untolerated taint(s)`. In that case, ask the node:
+
+```bash
+kubectl describe node incident-01-worker | grep -A3 Taints
+```
+
 **2. Add the toleration**
 
 In `training.yaml`, right above `containers:`, with the same indentation:
@@ -127,7 +133,7 @@ kubectl replace --force -f training.yaml
 0/2 nodes are available: 1 Insufficient nvidia.com/gpu, ...
 ```
 
-The taint is no longer the problem. Now there's no free GPU.
+The GPU node's taint is no longer the problem, and the one still at the end of the line belongs to the control plane. Now there's no free GPU.
 
 **4. Find out who has it**
 

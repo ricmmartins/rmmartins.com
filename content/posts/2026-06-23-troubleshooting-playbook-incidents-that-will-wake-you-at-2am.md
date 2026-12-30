@@ -6,7 +6,7 @@ translationKey: "troubleshooting-playbook-os-incidentes-que-vao-te-acordar-as-2a
 title: "Troubleshooting playbook: incidents that will wake you at 2AM"
 description: "NVIDIA driver crash, CUDA OOM, pods stuck in Pending, 429 storm, and latency spikes. Symptoms, diagnosis, root cause, and prevention for each real-world scenario."
 date: 2026-06-23T10:00:00-04:00
-lastmod: 2026-12-30T16:00:00-05:00
+lastmod: 2026-12-30T17:00:00-05:00
 categories:
   - AI
   - Azure
@@ -54,20 +54,29 @@ modinfo nvidia
 
 # Current kernel
 uname -r
-# 6.8.0-1044-azure
+# 6.8.0-1078-azure
 
-# Check DKMS build status
+# Which kernels DKMS built the module for
 dkms status | grep nvidia
-# nvidia/580.178.04: added
+# nvidia/580.196.11, 6.8.0-1077-azure, x86_64: installed
 
 # What happened
 grep -A 5 "linux-image" /var/log/apt/history.log
 # unattended-upgrade installed new kernel
+
+# Whether DKMS tried to build, and what it said
+grep -A 3 "dkms: running" /var/log/unattended-upgrades/unattended-upgrades-dpkg.log
+# * dkms: running auto installation service for kernel 6.8.0-1078-azure
+# Error! Your kernel headers for kernel 6.8.0-1078-azure cannot be found.
 ```
+
+Read `dkms status` looking for the kernel from `uname -r`. Only 1077 shows up here, and the VM is running 1078. The `installed` is misleading, because it applies to the kernel on that line. For the new kernel DKMS shows no error and no pending entry, the line is simply missing.
+
+If all you see is `nvidia/580.196.11: added`, with no kernel at all, the source is registered and the module hasn't been built for any kernel. Then the problem predates this upgrade.
 
 ### Root cause
 
-Ubuntu's `unattended-upgrades` installed a new kernel automatically. The NVIDIA kernel module has to exist for the running kernel version. If DKMS or the driver extension does not rebuild cleanly, the VM comes back on the new kernel without a matching NVIDIA module.
+Ubuntu's `unattended-upgrades` installed a new kernel automatically. The NVIDIA kernel module has to exist for the running kernel version. DKMS tries to rebuild when the new kernel is installed, but it needs the headers for that version. Without them it writes the error to the log and the kernel install still finishes successfully. Nothing looks wrong until the reboot, when the VM comes back on the new kernel without a matching NVIDIA module.
 
 ### Resolution
 
@@ -77,9 +86,14 @@ First try rebuilding the module for the running kernel. What's usually missing i
 sudo apt-get update
 sudo apt-get install -y linux-headers-$(uname -r)
 sudo dkms autoinstall
+dkms status | grep "$(uname -r)"
 sudo modprobe nvidia
 nvidia-smi
 ```
+
+With Ubuntu's DKMS, installing the headers already triggers the build. `dkms autoinstall` is there as a safety net and does nothing if the module is ready. Don't trust its exit code: in DKMS 2.8.7, from Ubuntu 22.04, it returns 0 even when the headers are missing. What confirms the fix is a line with the running kernel in `dkms status`.
+
+To keep this from repeating on the next upgrade, also install the `linux-headers-azure` metapackage, which tracks the kernel from `linux-image-azure`. If your image uses another kernel flavor, use the headers metapackage for that one.
 
 If you need the GPU now and the build fails, boot the previous kernel from GRUB, which still has the module, and investigate without the pressure.
 
@@ -218,12 +232,26 @@ training-job-7b-xyz         0/1     Pending   0          20m
 ```bash
 $ kubectl describe pod training-job-7b-xyz -n ml-team
 Events:
-  Warning  FailedScheduling  18m   0/12 nodes are available:
+  Type     Reason            Age   From               Message
+  ----     ------            ----  ----               -------
+  Warning  FailedScheduling  18m   default-scheduler  0/12 nodes are available:
     3 node(s) had untolerated taint {sku: gpu},
     9 node(s) didn't match Pod's node affinity/selector.
+    preemption: 0/12 nodes are available: 12 Preemption is not helpful for scheduling.
 ```
 
-The taint message is the key. AKS GPU node pools are usually created with `sku=gpu:NoSchedule`, the taint used in the AKS docs. The pod needs a matching toleration.
+In the terminal the message comes as a single line. The `preemption` part only says that evicting other pods wouldn't help.
+
+The taint message is the key. In Kubernetes 1.35 it lost the taint name and became `3 node(s) had untolerated taint(s)`. In that case, check the node to see which one it is:
+
+```bash
+kubectl describe node <node> | grep -A3 Taints
+# Taints:             sku=gpu:NoSchedule
+```
+
+AKS GPU node pools are usually created with `sku=gpu:NoSchedule`, the taint used in the AKS docs. The pod needs a matching toleration.
+
+The other 9 are CPU nodes, rejected because this pod has a `nodeSelector` for the GPU pool. Without the `nodeSelector` they would show up as `9 Insufficient nvidia.com/gpu`, and you could conclude you're short on GPUs when what's missing is the toleration.
 
 ```bash
 # Check if it's a quota issue
@@ -241,7 +269,7 @@ Pod spec missing the required toleration. The scheduler sees GPU nodes as inelig
 Other common causes:
 - GPU quota exhausted (cluster autoscaler can't provision new nodes)
 - Node pool at `maxCount` (autoscaler wants to scale but can't)
-- `Insufficient nvidia.com/gpu` event with idle nodes: the device plugin isn't running, so Kubernetes doesn't know the node has a GPU. Check with `kubectl get node <node> -o jsonpath='{.status.allocatable}'`
+- `Insufficient nvidia.com/gpu` event on the GPU node: either another pod already reserved the GPU, or the device plugin isn't running and Kubernetes doesn't know it exists. The text is the same in both cases. Check with `kubectl get node <node> -o jsonpath='{.status.allocatable}'`. If `nvidia.com/gpu` isn't in the list, look at the device plugin. If it's there with 1 or more, find out who is using it
 - Quota available but the node won't come up, with `AllocationFailed` or `SkuNotAvailable`: the region has no capacity. Quota is permission, not stock
 
 ### Resolution

@@ -6,6 +6,7 @@ translationKey: "implementando-um-assistente-pessoal-com-ia-no-azure"
 title: "Building a personal AI assistant on Azure, step by step"
 description: "A complete personal AI assistant vertical slice with FastAPI, Azure OpenAI, Azure AI Search, managed identity, approval-gated tools, Container Apps, and Application Insights."
 date: 2026-08-03T10:00:00-04:00
+lastmod: 2026-12-30T17:00:00-05:00
 categories:
   - AI
   - Azure
@@ -278,7 +279,7 @@ response = client.embeddings.create(
 )
 ```
 
-The model can return fewer dimensions than its maximum, but the index definition, ingestion vectors, and query vectors must agree. Treat a dimension change as an index migration.
+The model can return fewer dimensions than its maximum, but the index definition, ingestion vectors, and query vectors must agree. A mismatch fails loudly because Search rejects the document or query. Changing the model while keeping the dimension is harder to notice: `text-embedding-ada-002` also returns 1536 values, so nothing fails, but the query now compares vectors from different spaces and the ranking stops meaning anything. Treat either change as an index migration: build a second index, re-embed the documents, and then point the API at it.
 
 ## 4. Build the Azure AI Search index
 
@@ -540,7 +541,10 @@ Only after a successful claim does the mock adapter create `INC-0001`. For a rea
 - the `action_id` as an idempotency key;
 - bounded timeouts and retries;
 - stricter ownership, severity, and routing validation;
+- recovery for actions stuck in `executing`;
 - an audit sink outside the application process.
+
+The `executing` item comes from a limit in the lab. If the adapter raises after the claim, the record stays in that state and later attempts are refused. The mock adapter never triggers it. With a real ITSM system, a timeout does not tell you whether the ticket was created, so recovery has to look it up by idempotency key before allowing another attempt.
 
 ## 7. Use the identity already validated by Container Apps
 
@@ -601,7 +605,7 @@ The tested deployments are:
 | Chat and tools | `assistant-chat` | `gpt-5-mini`, version `2025-08-07` |
 | Embeddings | `assistant-embedding` | `text-embedding-3-small`, version `1`, 1536 dimensions |
 
-Model versions and regional quota change. Check both before deployment. If your subscription cannot create these versions, update the Bicep and rerun the tests rather than changing only the portal deployment.
+Model versions and regional quota change. As of December 2026, the [retirement schedule](https://learn.microsoft.com/azure/foundry/openai/concepts/model-retirement-schedule) lists `gpt-5-mini` `2025-08-07` until July 13, 2027. For an environment that will outlive that date, pick a newer model and repeat the tool and citation tests. Check availability and quota before deployment. If your subscription cannot create these versions, update the Bicep and rerun the tests rather than changing only the portal deployment.
 
 The Bicep fixes `minReplicas` and `maxReplicas` at one. Session history and pending actions still live in memory, so two replicas could create an action on one process and send its confirmation to another. Shared state comes before horizontal scaling.
 
@@ -932,7 +936,7 @@ if ($LASTEXITCODE -ne 0) {
 azd env set AUTH_CLIENT_SECRET ""
 ```
 
-The minimum tested AZD version has no `env unset`, so an empty value is intentional. Before another `azd provision` or `azd up`, create a fresh App Registration credential, set it, provision, and clear it again. If you used `azd env set-secret`, retain the Key Vault reference instead of replacing it with an empty value.
+The minimum tested AZD version has no `env unset`, so an empty value is intentional. Newer versions include [`azd env unset`](https://learn.microsoft.com/azure/developer/azure-developer-cli/reference#azd-env-unset), still in beta, which removes the key as well. Before another `azd provision` or `azd up`, create a fresh App Registration credential, set it, provision, and clear it again. If you used `azd env set-secret`, retain the Key Vault reference instead of replacing it with an empty value.
 
 *PowerShell: run only for a later code-only change with unchanged infrastructure:*
 
@@ -1063,7 +1067,7 @@ allowedPrincipals:
   <approved user and group object IDs>
 ```
 
-These are separate controls: audiences validate `aud`, applications validate the calling client, and principals restrict interactive users/groups. The Easy Auth provider secret still needs rotation.
+These are separate controls: audiences validate `aud`, applications validate the calling client through the `appid` or `azp` claim, and principals restrict users and groups. The [identities list](https://learn.microsoft.com/azure/app-service/configure-authentication-provider-aad#authorize-requests) is limited to 500 characters in total, roughly 13 GUIDs. Beyond that, grant access through a group. The Easy Auth provider secret still needs rotation.
 
 ## 15. Keep the production boundary explicit
 
@@ -1101,7 +1105,7 @@ Azure Managed Redis uses Microsoft Entra ID by default. Its token scope is:
 https://redis.azure.com/.default
 ```
 
-The client uses the managed identity object ID as the user name and an access token as the password. That token expires. A production client has to renew it and deal with pooled connections rather than obtaining one token at startup and keeping it forever.
+The client uses the managed identity object ID as the user name and an access token as the password. That token expires. A production client has to renew it and deal with pooled connections rather than obtaining one token at startup and keeping it forever. In Python, the [`redis-entraid`](https://github.com/redis/redis-py-entraid) package renews the token and reauthenticates open connections.
 
 The agent already depends on a protocol:
 
@@ -1134,7 +1138,7 @@ Cosmos DB vector search is a reasonable option for long-term memory, but the con
 - consent for storing preferences;
 - user or tenant isolation.
 
-Vector policies and vector indexes cannot be changed in place after a Cosmos DB container is created. Decide them before loading data. I would add long-term memory only after measuring which facts users retrieve often enough to justify storing.
+An existing vector policy or vector index cannot be edited in place. [Cosmos DB does let you](https://learn.microsoft.com/azure/cosmos-db/vector-search#vector-indexing-policies) drop the configuration for a path and add it back with new values, but a different dimension or model still means regenerating every embedding. Decide them before loading data. I would add long-term memory only after measuring which facts users retrieve often enough to justify storing.
 
 ## Changes I would make before production
 
