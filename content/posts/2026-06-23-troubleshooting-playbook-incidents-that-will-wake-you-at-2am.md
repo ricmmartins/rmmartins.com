@@ -6,6 +6,7 @@ translationKey: "troubleshooting-playbook-os-incidentes-que-vao-te-acordar-as-2a
 title: "Troubleshooting playbook: incidents that will wake you at 2AM"
 description: "NVIDIA driver crash, CUDA OOM, pods stuck in Pending, 429 storm, and latency spikes. Symptoms, diagnosis, root cause, and prevention for each real-world scenario."
 date: 2026-06-23T10:00:00-04:00
+lastmod: 2026-12-30T16:00:00-05:00
 categories:
   - AI
   - Azure
@@ -345,7 +346,7 @@ Standard deployment with 80K TPM. Product launch generated a burst of 200K+ TPM.
 - Token-aware queue on the client (estimate tokens before sending)
 - Log token count per request to forecast before launches
 
-> **429 with the metric below the limit?** The requests-per-minute limit is enforced over windows of a few seconds, so a burst trips it even in a quiet minute. And an oversized `max_tokens` counts in the estimate the service makes before generating the answer.
+> **429 with the metric below the limit?** The requests-per-minute limit is enforced over windows of a few seconds, so a burst trips it even in a quiet minute. An oversized `max_tokens` hurts on PTU, which reserves capacity from an estimate before generating the answer. On Standard, the [Learn quota page](https://learn.microsoft.com/azure/foundry/openai/how-to/quota#understanding-rate-limits) says only input and generated tokens count. Other Learn pages still say `max_tokens` counts, so check the `x-ratelimit-remaining-tokens` header on your deployment.
 
 ## Scenario 5: Inference latency spike
 
