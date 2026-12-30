@@ -194,7 +194,7 @@ Events:
     9 node(s) didn't match Pod's node affinity/selector.
 ```
 
-The taint message is the key. AKS GPU node pools apply `sku=gpu:NoSchedule` by default. The pod needs a matching toleration.
+The taint message is the key. AKS GPU node pools are usually created with `sku=gpu:NoSchedule`, the taint used in the AKS docs. The pod needs a matching toleration.
 
 ```bash
 # Check if it's a quota issue
