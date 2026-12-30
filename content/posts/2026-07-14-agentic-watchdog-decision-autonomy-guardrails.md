@@ -124,11 +124,11 @@ That closes the gap from the opening scenario. The predictable month-end batch s
 
 ## What can go wrong
 
-1. **Under-alerting on novel patterns** — If the model sees a superficial similarity between a current spike and historical data (e.g., "this hour of day had high usage once before"), it may classify a genuine incident as `info`. Audit `info` decisions weekly.
-2. **Over-alerting during ramp-up** — When the watchdog starts with limited historical data, nearly every spike looks unprecedented. Seed the history window with at least 30 days of data before enabling `urgent` classification.
-3. **Model hallucination in reasoning** — The model might fabricate a pattern match ("this is consistent with your usual Tuesday batch") when no such pattern exists. Log the full reasoning chain, not just the final classification, so you can catch this in review.
-4. **Rate limit on the watchdog itself** — If the threshold is crossed for an extended period (e.g., 30 consecutive minutes), the once-a-minute cron fires the model 30 times. Set a cooldown: after the first classification, suppress re-evaluation for at least 10 minutes unless the trend changes direction.
-5. **Slack notification fatigue** — Even with priority levels, multiple `warning` messages in quick succession can train the team to ignore the channel. Aggregate: one message per incident window, updated in-place if the classification changes.
+1. **Under-alerting on novel patterns.** If the model sees a superficial similarity between a current spike and historical data (e.g., "this hour of day had high usage once before"), it may classify a genuine incident as `info`. Audit `info` decisions weekly.
+2. **Over-alerting during ramp-up.** When the watchdog starts with limited historical data, nearly every spike looks unprecedented. Seed the history window with at least 30 days of data before enabling `urgent` classification.
+3. **Model hallucination in reasoning.** The model might fabricate a pattern match ("this is consistent with your usual Tuesday batch") when no such pattern exists. Log the full reasoning chain, not just the final classification, so you can catch this in review.
+4. **Rate limit on the watchdog itself.** If the threshold is crossed for an extended period (e.g., 30 consecutive minutes), the once-a-minute cron fires the model 30 times. Set a cooldown: after the first classification, suppress re-evaluation for at least 10 minutes unless the trend changes direction.
+5. **Slack notification fatigue.** Even with priority levels, multiple `warning` messages in quick succession can train the team to ignore the channel. Aggregate: one message per incident window, updated in-place if the classification changes.
 
 ## Estimated operational cost
 

@@ -143,7 +143,7 @@ This is where SRE Agent moves from Level 3 (reactive intelligence) to Level 4 (p
 
 1. Go to [sre.azure.com](https://sre.azure.com/) → **Skill Builder**
 2. Click **+ Create skill**, paste any [SKILL.md from the repo](https://github.com/ricmmartins/azure-sre-agent-skills/tree/main/skills)
-3. Start with [Digital Native Governance](https://github.com/ricmmartins/azure-sre-agent-skills/blob/main/skills/07-digital-native-governance/SKILL.md) — fastest to see results
+3. Start with [Digital Native Governance](https://github.com/ricmmartins/azure-sre-agent-skills/blob/main/skills/07-digital-native-governance/SKILL.md), which is the fastest to show results
 4. Set a schedule or run on-demand
 
 The repo includes sample outputs for every skill so you can preview what you'll get before installing.
@@ -165,9 +165,9 @@ If your team is running Azure SRE Agent and feeling the same gap between reactiv
 
 ## Next steps
 
-1. **Install the skills pack** — clone the [repo](https://github.com/ricmmartins/azure-sre-agent-skills/), copy the skill folders into your SRE Agent configuration, and enable Skill 01 (Governance Audit) as a Scheduled Investigation running weekly.
-2. **Run one investigation manually** — trigger a governance audit against a non-production subscription. Review the output, adjust thresholds in `SKILL.md` to match your environment's tolerance.
-3. **Add to your sprint rhythm** — schedule FinOps (Skill 02) bi-weekly and Capacity Planning (Skill 05) monthly. After two cycles, you'll have baseline data to prove proactive value to leadership.
+1. **Install the skills pack.** Clone the [repo](https://github.com/ricmmartins/azure-sre-agent-skills/), copy the skill folders into your SRE Agent configuration, and enable Skill 01 (Governance Audit) as a Scheduled Investigation running weekly.
+2. **Run one investigation manually.** Trigger a governance audit against a non-production subscription. Review the output, adjust thresholds in `SKILL.md` to match your environment's tolerance.
+3. **Add to your sprint rhythm.** Schedule FinOps (Skill 02) bi-weekly and Capacity Planning (Skill 05) monthly. After two cycles, you'll have baseline data to prove proactive value to leadership.
 
 ---
 

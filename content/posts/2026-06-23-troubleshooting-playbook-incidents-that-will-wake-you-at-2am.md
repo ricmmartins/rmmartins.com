@@ -321,7 +321,7 @@ kubectl logs model-serve-abc -n inference | grep -i "model loaded\|loading model
 # [2024-07-15 08:14:47] Model loaded in 164.2 seconds
 ```
 
-164 seconds of model loading is not a latency blip. It is a restart wearing a latency costume.
+With 164 seconds to load the model, every container restart leaves that replica unable to answer for almost 3 minutes. On the dashboard it looks like high latency.
 
 If `Last State` shows `OOMKilled`, the restart is probably your root cause. If the pod falls into `CrashLoopBackOff`, Kubernetes is telling you the container keeps dying faster than the platform can stabilize it.
 

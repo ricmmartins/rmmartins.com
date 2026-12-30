@@ -354,16 +354,16 @@ Action item: Require peer review for database migrations,
 
 ## What can go wrong
 
-1. **Automation without calibration** — Auto-creating postmortem work items on every Sev3 alert floods DevOps boards with noise. Calibrate the Logic App trigger to only fire on Sev1/Sev2 or on alerts that breach SLO thresholds.
-2. **Vanity metrics on the dashboard** — Tracking MTTR without normalizing for incident complexity gives a misleading picture. A 5-minute MTTR for a config rollback is not comparable to a 2-hour MTTR for a data corruption. Add severity breakdown.
-3. **Stale action items** — If nobody reviews the "overdue action items" panel weekly, the dashboard becomes wallpaper. Assign a rotating owner for the weekly review and set up an alert on the "overdue > 14 days" count.
-4. **KQL query drift** — The KQL queries in the Workbook reference specific table schemas (`AppExceptions`, `AzureActivity`). Schema changes from Azure Monitor updates can silently break queries. Pin queries to known schema versions and test after Azure updates.
-5. **Postmortem fatigue** — If the process generates long documents nobody reads, teams disengage. Keep the template under 2 pages and focus on the 3 most impactful action items per incident.
+1. **Automation without calibration.** Auto-creating postmortem work items on every Sev3 alert floods DevOps boards with noise. Calibrate the Logic App trigger to only fire on Sev1/Sev2 or on alerts that breach SLO thresholds.
+2. **Vanity metrics on the dashboard.** Tracking MTTR without normalizing for incident complexity gives a misleading picture. A 5-minute MTTR for a config rollback is not comparable to a 2-hour MTTR for a data corruption. Add severity breakdown.
+3. **Stale action items.** If nobody reviews the "overdue action items" panel weekly, the dashboard becomes wallpaper. Assign a rotating owner for the weekly review and set up an alert on the "overdue > 14 days" count.
+4. **KQL query drift.** The KQL queries in the Workbook reference specific table schemas (`AppExceptions`, `AzureActivity`). Schema changes from Azure Monitor updates can silently break queries. Pin queries to known schema versions and test after Azure updates.
+5. **Postmortem fatigue.** If the process generates long documents nobody reads, teams disengage. Keep the template under 2 pages and focus on the 3 most impactful action items per incident.
 
 ## Series navigation
 
-- [Postmortems in Azure — Part 1: Blameless incident analysis](/postmortems-azure-blameless-incident-analysis-part-1/) — covers the mechanics: template, timeline, contributing factors
-- **Postmortems in Azure — Part 2: Automation, DevOps, and metrics** ← you are here — covers the operating model: automation, tracking, dashboards
+- [Postmortems in Azure, part 1: Blameless incident analysis](/postmortems-azure-blameless-incident-analysis-part-1/): covers the mechanics: template, timeline, contributing factors
+- **Postmortems in Azure, part 2: Automation, DevOps, and metrics** (you are here): covers the operating model: automation, tracking, dashboards
 
 ## Conclusion and implementation checklist
 
@@ -386,7 +386,7 @@ Part 1 covers the mechanics. Part 2 covers the operating model. Put together, th
 1. **Action items survive in the backlog forever.** Without a hard SLA (e.g., P1 items closed within 14 days), postmortem follow-ups compete with feature work and always lose. Use the overdue query from this post as a weekly PagerDuty-style check.
 2. **Recurrence detection returns false positives.** The `ProblemId`-based KQL query groups by exception signature, not by user-facing impact. Two exceptions with the same `ProblemId` may affect different customers for different reasons. Validate recurrence by cross-referencing with the incident timeline, not just exception counts.
 3. **MTTD/MTTR numbers become vanity metrics.** Teams optimize the number (declaring detection earlier, closing incidents faster) instead of the outcome. Track alongside customer-facing SLO burn to keep honesty.
-4. **Workbook schema drift.** The Workbook JSON in this post is pseudocode (`// Pseudocode - adapt to actual Workbook ARM schema`). The real ARM schema for Workbooks uses a different structure — export an existing Workbook as ARM template and adapt from there.
+4. **Workbook schema drift.** The Workbook JSON in this post is pseudocode (`// Pseudocode - adapt to actual Workbook ARM schema`). The real ARM schema for Workbooks uses a different structure. Export an existing Workbook as ARM template and adapt from there.
 5. **Chaos experiment without a blast radius limit.** The "postmortem → chaos test" loop is powerful, but an experiment that injects real latency into a production dependency without a scope limit becomes its own SEV-1. Always set `StopOnFirstFailure` and scope to a single resource.
 
 ## Further reading

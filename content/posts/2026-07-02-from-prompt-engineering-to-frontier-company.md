@@ -197,7 +197,7 @@ Before MCP, every tool needed a custom integration. Now there's a standardized p
 
 Microsoft started using the term "frontier company" to describe something beyond "company that uses AI."
 
-A frontier company is not a company where some employees use Copilot. It's a company where:
+A frontier company goes beyond some employees using Copilot. It is one where:
 
 - Agents are part of business processes
 - Humans supervise and decide, agents research and execute

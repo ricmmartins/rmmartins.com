@@ -77,7 +77,7 @@ When someone from the AI team throws jargon you don't recognize, map it back to 
 
 ## What changes and what stays the same
 
-The good news: AI infrastructure isn't a different planet. It's more like a new neighborhood in a city you already know. The streets follow the same grid, the utilities work the same way, but the buildings look different and the residents have unusual needs.
+The good news: AI infrastructure is like a new neighborhood in a city you already know. The streets follow the same grid, the utilities work the same way, but the buildings look different and the residents have unusual needs.
 
 ### What changes
 
