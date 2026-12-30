@@ -337,27 +337,27 @@ After you put it in production, monitor:
 
 ## What to take into Monday
 
-- **Context engineering is the biggest quality lever** you have without retraining the model. Before moving to a bigger or more expensive model, optimize the input.
-- **System prompt is configuration, not code.** Version it, test it, A/B test it. Changes to the system prompt change behavior as much as code changes do.
-- **Token budget is capacity planning.** Treat the context window like RAM: finite, expensive, and in need of management.
-- **Few-shot > description.** Showing examples works better than explaining in words what you want.
-- **Tools cost tokens.** Every tool definition takes space. Only expose the tools that are relevant to the current context.
+- Context engineering is the biggest quality lever you have without retraining the model. Before moving to a bigger or more expensive model, optimize the input.
+- System prompt is configuration, not code. Version it, test it, A/B test it. Changes to the system prompt change behavior as much as code changes do.
+- Token budget is capacity planning. Treat the context window like RAM: finite, expensive, and in need of management.
+- Few-shot > description. Showing examples works better than explaining in words what you want.
+- Tools cost tokens. Every tool definition takes space. Only expose the tools that are relevant to the current context.
 
 The natural next step is **LLM Evals**: measuring whether the model is actually responding well. Without metrics, context engineering turns into educated superstition.
 
 ## What can go wrong
 
-1. **System prompt bloat** — As the product evolves, the system prompt accumulates instructions, constraints, and edge-case patches until it consumes a significant fraction of the context window. Regularly audit and prune system prompts; treat them with the same rigor as code.
-2. **Few-shot examples that anchor the wrong pattern** — If your examples are biased toward a specific format or domain, the model may refuse to generalize beyond them. Test with adversarial inputs that differ from the examples to ensure flexibility.
-3. **RAG retrieval poisoning the context** — If the retrieval step returns irrelevant or outdated chunks, the model treats them as ground truth and generates confidently wrong answers. Monitor retrieval quality separately from generation quality.
-4. **Token budget underestimation** — Developers focus on prompt tokens and forget that tool definitions, conversation history, and retrieval chunks all compete for the same window. Track total context usage per request, not just the user message size.
-5. **Prompt caching invalidation** — Azure OpenAI's prompt caching only works when the prefix is identical. A single changed character in the system prompt invalidates the cache for all requests. Be deliberate about when and how often you modify the cached prefix.
+1. **System prompt bloat.** As the product evolves, the system prompt accumulates instructions, constraints, and edge-case patches until it consumes a significant fraction of the context window. Regularly audit and prune system prompts; treat them with the same rigor as code.
+2. **Few-shot examples that anchor the wrong pattern.** If your examples are biased toward a specific format or domain, the model may refuse to generalize beyond them. Test with adversarial inputs that differ from the examples to ensure flexibility.
+3. **RAG retrieval poisoning the context.** If the retrieval step returns irrelevant or outdated chunks, the model treats them as ground truth and generates confidently wrong answers. Monitor retrieval quality separately from generation quality.
+4. **Token budget underestimation.** Developers focus on prompt tokens and forget that tool definitions, conversation history, and retrieval chunks all compete for the same window. Track total context usage per request, not just the user message size.
+5. **Prompt caching invalidation.** Azure OpenAI's prompt caching only works when the prefix is identical. A single changed character in the system prompt invalidates the cache for all requests. Be deliberate about when and how often you modify the cached prefix.
 
 ## Related posts
 
-- [How RAG works: from theory to pipeline](/2026/07/02/how-rag-works-from-theory-to-pipeline/) — the retrieval side of context engineering
-- [Visual glossary: your Rosetta Stone for infra and AI](/2026/07/05/visual-glossary-infra-ai-your-rosetta-stone/) — terminology reference for the concepts in this post
-- [MCP and agents 101 for infra engineers](/2026/07/01/mcp-and-agents-101-for-infra-engineers/) — how agents use tools, which consume context window tokens
+- [How RAG works: from theory to pipeline](/2026/07/02/how-rag-works-from-theory-to-pipeline/): the retrieval side of context engineering
+- [Visual glossary: your Rosetta Stone for infra and AI](/2026/07/05/visual-glossary-infra-ai-your-rosetta-stone/): terminology reference for the concepts in this post
+- [MCP and agents 101 for infra engineers](/2026/07/01/mcp-and-agents-101-for-infra-engineers/): how agents use tools, which consume context window tokens
 
 ## Further reading
 

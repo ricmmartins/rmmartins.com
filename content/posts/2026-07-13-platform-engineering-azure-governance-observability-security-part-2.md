@@ -461,7 +461,7 @@ The golden rule is simple: **if the platform path is harder than doing it by han
 
 ## Evolution roadmap
 
-An IDP is not a one-time project. It is an internal product that should mature in phases.
+An IDP is an internal product, so it should mature in phases.
 
 ### Phase 2: Developer portal maturity
 
@@ -487,11 +487,11 @@ When those pieces are wired together, the Internal Developer Platform stops bein
 
 ## What can go wrong
 
-1. **Policy conflicts blocking deploys** — Overly broad Azure Policy assignments (e.g., deny all public endpoints) can block legitimate developer scenarios like exposing a public-facing API. Test policies in `Audit` mode before switching to `Deny`, and maintain an exception process.
-2. **Grafana dashboard sprawl** — Without governance, every team creates their own dashboards with different naming conventions and metric queries. Provide a curated set of default dashboards as part of the environment template and make custom dashboards opt-in.
-3. **Workload Identity misconfiguration** — Federated identity credentials are sensitive to exact subject/issuer matches. A typo in the service account name or namespace silently fails with a generic auth error. Add validation in the provisioning pipeline.
-4. **Bicep module version drift** — If service teams pin to old module versions while the platform team ships breaking changes, deployments fail unpredictably. Use a module registry with semantic versioning and publish a changelog.
-5. **Observability cost creep** — Application Insights with 90-day retention on high-traffic services can generate significant Log Analytics costs. Set data caps, configure sampling, and review per-workspace costs monthly.
+1. **Policy conflicts blocking deploys.** Overly broad Azure Policy assignments (e.g., deny all public endpoints) can block legitimate developer scenarios like exposing a public-facing API. Test policies in `Audit` mode before switching to `Deny`, and maintain an exception process.
+2. **Grafana dashboard sprawl.** Without governance, every team creates their own dashboards with different naming conventions and metric queries. Provide a curated set of default dashboards as part of the environment template and make custom dashboards opt-in.
+3. **Workload Identity misconfiguration.** Federated identity credentials are sensitive to exact subject/issuer matches. A typo in the service account name or namespace silently fails with a generic auth error. Add validation in the provisioning pipeline.
+4. **Bicep module version drift.** If service teams pin to old module versions while the platform team ships breaking changes, deployments fail unpredictably. Use a module registry with semantic versioning and publish a changelog.
+5. **Observability cost creep.** Application Insights with 90-day retention on high-traffic services can generate significant Log Analytics costs. Set data caps, configure sampling, and review per-workspace costs monthly.
 
 ## Estimated operational cost
 
@@ -499,8 +499,8 @@ The platform components in this post have varying cost profiles. Azure Policy is
 
 ## Series navigation
 
-- [Platform Engineering — Part 1: Internal Developer Platform on Azure](/platform-engineering-azure-internal-developer-platform-part-1/) — covers the self-service side: Dev Center, ADE, environment templates
-- **Platform Engineering — Part 2: Governance, observability, and security** ← you are here — covers guardrails: policy, identity, dashboards, CI/CD
+- [Platform Engineering, part 1: Internal Developer Platform on Azure](/platform-engineering-azure-internal-developer-platform-part-1/): covers the self-service side: Dev Center, ADE, environment templates
+- **Platform Engineering, part 2: Governance, observability, and security** (you are here): covers guardrails: policy, identity, dashboards, CI/CD
 
 ## Further reading
 

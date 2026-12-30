@@ -197,11 +197,11 @@ If you want to test the pure-script version before you even touch MCP, it really
 
 ## What can go wrong
 
-1. **Stale TPM configuration** — If `get_configured_tpm()` returns an outdated limit (e.g., the deployment was scaled up but the config wasn't updated), the watchdog will calculate the wrong percentage and either miss real spikes or cry wolf.
-2. **Metric ingestion lag** — Azure Monitor metrics have roughly 1-minute ingestion delay. The watchdog may detect a spike after the 429 has already hit production. This is a layer of defense, not a guarantee.
-3. **False-positive bursts** — A legitimate short burst (e.g., a CI/CD pipeline running integration tests) can cross the threshold for a few minutes and trigger unnecessary alerts. The next post addresses this with historical comparison.
-4. **Webhook failure** — If the Slack webhook URL becomes invalid or the endpoint is down, `send_slack_alert` fails silently (or throws). Add a dead-letter mechanism or a secondary notification channel.
-5. **Clock and timezone drift** — If the cron schedule and the Azure Monitor metric timestamps are not aligned to UTC, the trend calculation can produce incorrect slopes.
+1. **Stale TPM configuration.** If `get_configured_tpm()` returns an outdated limit (e.g., the deployment was scaled up but the config wasn't updated), the watchdog will calculate the wrong percentage and either miss real spikes or cry wolf.
+2. **Metric ingestion lag.** Azure Monitor metrics have roughly 1-minute ingestion delay. The watchdog may detect a spike after the 429 has already hit production. This is a layer of defense, not a guarantee.
+3. **False-positive bursts.** A legitimate short burst (e.g., a CI/CD pipeline running integration tests) can cross the threshold for a few minutes and trigger unnecessary alerts. The next post addresses this with historical comparison.
+4. **Webhook failure.** If the Slack webhook URL becomes invalid or the endpoint is down, `send_slack_alert` fails silently (or throws). Add a dead-letter mechanism or a secondary notification channel.
+5. **Clock and timezone drift.** If the cron schedule and the Azure Monitor metric timestamps are not aligned to UTC, the trend calculation can produce incorrect slopes.
 
 ## Estimated operational cost
 

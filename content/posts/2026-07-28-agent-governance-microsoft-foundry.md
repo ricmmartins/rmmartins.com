@@ -123,11 +123,11 @@ That answers the opening governance question. You get a place to see what is run
 
 ## What can go wrong
 
-1. **Over-governance paralyzes deployment** — If every tool addition requires a Foundry Project Manager approval and an Azure Policy gate, a simple agent update that needs a new MCP tool can take days. Design your approval workflow with an expedited path for low-risk tool additions.
-2. **Catalog drift** — The tool catalog shows what's registered, but if someone updates the MCP server to expose new tools without updating the catalog, the agent may gain capabilities nobody reviewed. Pin MCP server versions and treat updates as deploy events.
-3. **Identity sprawl** — Each published agent version gets its own managed identity. Over time, old versions accumulate stale identities with orphaned RBAC assignments. Automate cleanup of identities from decommissioned agent versions.
-4. **Policy bypass via custom tools** — Azure Policy gates only cover what Policy can see. If an agent calls an external API directly (not through the registered MCP catalog), the policy gate doesn't fire. Enforce network-level controls (NSG, Private Endpoints) alongside policy.
-5. **Audit fatigue** — Full tracing on every agent call generates enormous volumes of telemetry. Define retention policies and sampling rates upfront, or the audit data becomes too expensive to store and too noisy to query.
+1. **Over-governance paralyzes deployment.** If every tool addition requires a Foundry Project Manager approval and an Azure Policy gate, a simple agent update that needs a new MCP tool can take days. Design your approval workflow with an expedited path for low-risk tool additions.
+2. **Catalog drift.** The tool catalog shows what's registered, but if someone updates the MCP server to expose new tools without updating the catalog, the agent may gain capabilities nobody reviewed. Pin MCP server versions and treat updates as deploy events.
+3. **Identity sprawl.** Each published agent version gets its own managed identity. Over time, old versions accumulate stale identities with orphaned RBAC assignments. Automate cleanup of identities from decommissioned agent versions.
+4. **Policy bypass via custom tools.** Azure Policy gates only cover what Policy can see. If an agent calls an external API directly (not through the registered MCP catalog), the policy gate doesn't fire. Enforce network-level controls (NSG, Private Endpoints) alongside policy.
+5. **Audit fatigue.** Full tracing on every agent call generates enormous volumes of telemetry. Define retention policies and sampling rates upfront, or the audit data becomes too expensive to store and too noisy to query.
 
 ## Series navigation
 

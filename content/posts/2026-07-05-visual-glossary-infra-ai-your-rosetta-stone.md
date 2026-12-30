@@ -20,7 +20,7 @@ series:
 
 Final post in the series. In the [previous one](/2026/07/01/ai-adoption-framework-from-enthusiasm-to-governance/), we built the 6-phase adoption framework. This one is the cheat sheet.
 
-You already speak infrastructure fluently. AI is not a foreign language. It is infrastructure with worse naming and more hype. This glossary maps each AI term to something you already understand.
+You already speak infrastructure fluently. Most of AI is infrastructure with worse naming and more hype. This glossary maps each AI term to something you already understand.
 
 **tl;dr**
 - This glossary maps AI jargon to infra concepts so you can reason about AI systems without switching mental models.
@@ -142,9 +142,9 @@ AI does not replace what you know. It leans on it. Networking, storage, compute,
 
 ## Related posts
 
-- [Context engineering: the art of feeding LLMs](/2026/07/05/context-engineering-the-art-of-feeding-llms/) — deep dive into tokens, context windows, and prompt design referenced in this glossary
-- [How RAG works: from theory to pipeline](/2026/07/02/how-rag-works-from-theory-to-pipeline/) — practical walkthrough of RAG, embeddings, and vector search
-- [MCP and agents 101 for infra engineers](/2026/07/01/mcp-and-agents-101-for-infra-engineers/) — what MCP, tool calling, and agents mean in practice
+- [Context engineering: the art of feeding LLMs](/2026/07/05/context-engineering-the-art-of-feeding-llms/): deep dive into tokens, context windows, and prompt design referenced in this glossary
+- [How RAG works: from theory to pipeline](/2026/07/02/how-rag-works-from-theory-to-pipeline/): practical walkthrough of RAG, embeddings, and vector search
+- [MCP and agents 101 for infra engineers](/2026/07/01/mcp-and-agents-101-for-infra-engineers/): what MCP, tool calling, and agents mean in practice
 
 ## Further reading
 

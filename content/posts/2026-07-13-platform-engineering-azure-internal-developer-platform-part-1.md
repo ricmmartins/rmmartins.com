@@ -550,11 +550,11 @@ That is enough to get developers provisioning useful environments in minutes ins
 
 ## What can go wrong
 
-1. **Environment sprawl** — Self-service without lifecycle management means developers create environments and forget about them. Set auto-expiration policies on ADE environments (e.g., 7-day TTL for dev, 30-day for staging) and send reminders before deletion.
-2. **Bicep template complexity creep** — As teams request variations, the "one template to rule them all" grows conditional branches until nobody can maintain it. Split into composable modules (network, compute, identity) and let teams compose rather than fork.
-3. **Dev Center permission over-provisioning** — Giving every developer the `DevCenter Project Admin` role lets them modify environment types and catalog settings. Use `Deployment Environments User` for self-service and restrict admin to the platform team.
-4. **AKS namespace collisions** — If the environment provisioning template does not enforce unique namespace naming, two developers requesting "my-app" get a conflict. Use a naming convention that includes the environment ID or developer alias.
-5. **Catalog sync failures** — If the GitHub catalog repo goes private, changes branch protection, or rotates the PAT, Dev Center silently stops syncing new templates. Monitor catalog sync status and alert on failures.
+1. **Environment sprawl.** Self-service without lifecycle management means developers create environments and forget about them. Set auto-expiration policies on ADE environments (e.g., 7-day TTL for dev, 30-day for staging) and send reminders before deletion.
+2. **Bicep template complexity creep.** As teams request variations, the "one template to rule them all" grows conditional branches until nobody can maintain it. Split into composable modules (network, compute, identity) and let teams compose rather than fork.
+3. **Dev Center permission over-provisioning.** Giving every developer the `DevCenter Project Admin` role lets them modify environment types and catalog settings. Use `Deployment Environments User` for self-service and restrict admin to the platform team.
+4. **AKS namespace collisions.** If the environment provisioning template does not enforce unique namespace naming, two developers requesting "my-app" get a conflict. Use a naming convention that includes the environment ID or developer alias.
+5. **Catalog sync failures.** If the GitHub catalog repo goes private, changes branch protection, or rotates the PAT, Dev Center silently stops syncing new templates. Monitor catalog sync status and alert on failures.
 
 ## Estimated operational cost
 
@@ -562,8 +562,8 @@ Dev Center itself is free; you pay only for the environments it provisions. A ty
 
 ## Series navigation
 
-- **Platform Engineering — Part 1: Internal Developer Platform on Azure** ← you are here — covers the self-service side: Dev Center, ADE, environment templates
-- [Platform Engineering — Part 2: Governance, observability, and security](/platform-engineering-azure-governance-observability-security-part-2/) — covers guardrails: policy, identity, dashboards, CI/CD
+- **Platform Engineering, part 1: Internal Developer Platform on Azure** (you are here): covers the self-service side: Dev Center, ADE, environment templates
+- [Platform Engineering, part 2: Governance, observability, and security](/platform-engineering-azure-governance-observability-security-part-2/): covers guardrails: policy, identity, dashboards, CI/CD
 
 ## Further reading
 

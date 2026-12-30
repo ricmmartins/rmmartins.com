@@ -24,7 +24,7 @@ A guide to deploying Advanced Cluster Management (ACM) and OpenShift Data Founda
 
 > VolSync is not supported for ARO in ACM: [https://access.redhat.com/articles/7006295](https://access.redhat.com/articles/7006295) so if you run into issues and file a support ticket, you will receive the information that ARO is not supported.
 
-In today's fast-paced and data-driven world, ensuring the resilience and availability of your applications and data has never been more critical. The unexpected can happen at any moment, and the ability to recover quickly and efficiently is paramount. That's where OpenShift Advanced Cluster Management (ACM) and OpenShift Data Foundation (ODF) come into play. In this guide, we will explore the deployment of ACM and ODF for disaster recovery (DR) purposes, empowering you to safeguard your applications and data across multiple clusters.
+This guide deploys OpenShift Advanced Cluster Management (ACM) and OpenShift Data Foundation (ODF) for disaster recovery (DR), so your applications and data can be recovered across multiple clusters.
 
 **Sample Architecture**
 
@@ -49,7 +49,7 @@ In today's fast-paced and data-driven world, ensuring the resilience and availab
 
 * This cluster functions as a secondary or backup cluster for disaster recovery (DR) purposes.
 * Similar to the Primary Cluster, it has the Submariner Add-On to establish network connectivity.
-* ODF is deployed here as well, ensuring that data can be replicated and managed across clusters.
+* ODF is deployed here as well, so data can be replicated and managed across clusters.
 * The Secondary Cluster resides in its own dedicated VNET in the Central US region.
 
 ## Prerequisites

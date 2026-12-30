@@ -64,7 +64,7 @@ The result, instead of two disconnected alerts arriving in different channels, b
 
 ## The new risk correlation introduces
 
-Correlation does introduce a new risk — and it is not a trivial one: a model correlating events by time proximity can produce a plausible yet wrong narrative. Two events close in time aren't necessarily cause and effect; it could be coincidence, it could be a third factor that affected both. It's the classic "correlation isn't causation," except now stated by an agent with the confident tone of someone who knows what they're talking about.
+Correlation does introduce a new risk, and it is not a trivial one: a model correlating events by time proximity can produce a plausible yet wrong narrative. Two events close in time aren't necessarily cause and effect; it could be coincidence, it could be a third factor that affected both. It's the classic "correlation isn't causation," except now stated by an agent with the confident tone of someone who knows what they're talking about.
 
 The mitigation is not to make the model sound more certain. It is to stop it from speaking in absolutes. The `correlate_incident` tool returns candidates with confidence levels, not a single blessed answer, and the final Slack message needs to keep that language intact: "candidate cause," not "case closed." The person receiving the alert still decides whether the hypothesis is any good. The agent saved the data gathering, not the judgment.
 
@@ -88,11 +88,11 @@ So yes, you can answer "did someone deploy something?" with one alert instead of
 
 ## What can go wrong
 
-1. **Sub-agent timeout** — If the AKS agent takes too long to respond (large cluster, slow API server), the orchestrator hangs. Set a timeout of 30 seconds per sub-agent call and return partial results with a clear "incomplete data" flag.
-2. **False correlation** — Two events coinciding in the same time window does not prove causation. A deploy at 2:01 p.m. and a TPM spike at 2:02 p.m. could be coincidence. Always present results as "candidate causes with confidence," never as certainty.
-3. **Stale metrics** — Azure Monitor metrics have roughly 1-minute ingestion lag. A spike that already resolved may trigger unnecessary correlation, and a spike that just started may not yet appear in the AKS agent's data.
-4. **Token cost amplification** — Each orchestrator run invokes two sub-agents plus a correlation step, all using LLM calls. If the watchdog threshold is too sensitive, you can burn significant token budget on non-incidents. Monitor orchestrator invocation frequency and cost per run.
-5. **Orchestrator retry storm** — If a sub-agent call fails (network timeout, transient Azure API error), naive retry logic can amplify the problem. Use exponential backoff with a hard cap of 2 retries per sub-agent.
+1. **Sub-agent timeout.** If the AKS agent takes too long to respond (large cluster, slow API server), the orchestrator hangs. Set a timeout of 30 seconds per sub-agent call and return partial results with a clear "incomplete data" flag.
+2. **False correlation.** Two events coinciding in the same time window does not prove causation. A deploy at 2:01 p.m. and a TPM spike at 2:02 p.m. could be coincidence. Always present results as "candidate causes with confidence," never as certainty.
+3. **Stale metrics.** Azure Monitor metrics have roughly 1-minute ingestion lag. A spike that already resolved may trigger unnecessary correlation, and a spike that just started may not yet appear in the AKS agent's data.
+4. **Token cost amplification.** Each orchestrator run invokes two sub-agents plus a correlation step, all using LLM calls. If the watchdog threshold is too sensitive, you can burn significant token budget on non-incidents. Monitor orchestrator invocation frequency and cost per run.
+5. **Orchestrator retry storm.** If a sub-agent call fails (network timeout, transient Azure API error), naive retry logic can amplify the problem. Use exponential backoff with a hard cap of 2 retries per sub-agent.
 
 ## Estimated operational cost
 

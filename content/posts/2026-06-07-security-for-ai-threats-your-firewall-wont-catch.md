@@ -39,7 +39,7 @@ Within two weeks, someone from legal discovers that carefully crafted prompts ma
 
 Your firewall rules are perfect. NSGs locked down. Key Vault sealed. And sensitive data walked out the front door through a natural language conversation.
 
-**Infra ↔ AI translation:** Prompt injection is to AI what SQL injection is to databases. Same basic bug: untrusted input gets treated like instruction. And the fix isn't a single control. It's defense in depth.
+**Infra ↔ AI translation:** Prompt injection is to AI what SQL injection is to databases. Same basic bug: untrusted input gets treated like instruction. No single control fixes it, so you need defense in depth.
 
 ## The AI threat landscape
 

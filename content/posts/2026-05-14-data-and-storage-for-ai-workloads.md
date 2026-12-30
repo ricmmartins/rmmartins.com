@@ -68,7 +68,7 @@ If you already manage storage, networking, and access control, you already under
 
 ## Data starvation: the invisible bottleneck
 
-The counterintuitive truth about AI infrastructure is simple: **the most common cause of low GPU utilization isn't a GPU problem. It's a storage problem**.
+The counterintuitive truth about AI infrastructure is simple: **the most common cause of low GPU utilization is storage**.
 
 When the data loader can't feed batches to the GPU fast enough, the GPU sits idle waiting for data. This is called *data starvation*, and it turns an expensive GPU cluster into an expensive space heater.
 

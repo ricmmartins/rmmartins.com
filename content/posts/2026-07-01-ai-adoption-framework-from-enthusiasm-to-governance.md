@@ -158,7 +158,7 @@ Document procedures for: scaling during traffic spikes, zero-downtime model vers
 
 ## Phase 6: continuous adoption (never ends)
 
-AI infra is not a project with an end date. It is an operating capability. Treat it like one.
+Treat AI infra as an operating capability with no end date.
 
 ### Quarterly cadence
 
