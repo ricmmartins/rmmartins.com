@@ -1,7 +1,9 @@
 ---
 slug: "real-world-applications-and-ethical-implications-of-ai"
-title: "Real-World Applications and Ethical Implications of AI"
+title: "What AI use cases demand from infrastructure, and from the law"
+description: "Fraud, medical imaging, recruiting, chatbots: what each AI use case requires in latency, logs, and human review, and which EU AI Act dates apply to it."
 date: 2024-05-10T10:00:00-04:00
+lastmod: 2026-12-30T11:00:00-05:00
 categories:
   - AI
 tags:
@@ -15,70 +17,102 @@ aliases:
   - "/2024/05/10/real-world-applications-and-ethical-implications-of-ai/"
 ---
 
-As we continue our journey into artificial intelligence (AI), it's important to understand how AI is transforming different industries and the ethical and legal challenges associated with its widespread adoption. In this new post, we will explore AI's real-world applications and the complexities of ethical and legal concerns in detail.
+Lists of AI use cases usually stop at "AI detects fraud" and "AI helps doctors." For whoever runs the platform, the useful question comes next: what does that use case need from me, and what happens when the model is wrong?
 
-## AI in Healthcare
+The answer changes a lot from one to the next. A bad product recommendation costs a click. A bad candidate ranking can cost someone a job, and there's a law about it.
 
-AI is making significant advances in healthcare, improving patient care and medical research:
+*Rewritten in December 2026, with the EU AI Act dates after the Digital Omnibus amendment. This is an engineering view, not legal advice.*
 
-* **Diagnostics**: AI-powered algorithms can analyze medical images, such as X-rays, MRIs, and CT scans, to identify diseases like cancer or fractures with high accuracy. These systems can serve as a second opinion for radiologists, improving diagnostic accuracy and efficiency.
-* **Personalized Medicine**: AI enables the development of personalized treatment plans based on a patient's unique genetic makeup. This approach can lead to more effective and targeted therapies, improving patient outcomes.
-* **Drug Discovery**: AI accelerates the process of discovering new drugs by analyzing vast amounts of data to identify potential compounds and predict their efficacy. This reduces the time and cost associated with bringing new drugs to market.
-* **Remote Monitoring**: AI-powered wearable devices and remote monitoring tools enable healthcare providers to track patients' health in real-time, offering proactive care and reducing hospital readmissions.
-* **Administrative Efficiency**: AI streamlines administrative tasks such as scheduling, billing, and insurance claims processing, freeing up healthcare professionals to focus on patient care.
+## The same word, very different systems
 
-## AI in Finance
+| Use case | How fast it has to answer | When it's wrong | What you need to build |
+|----------|---------------------------|-----------------|------------------------|
+| Card fraud scoring | Inside the payment authorization | A real customer is declined, or a fraud goes through | Low-latency serving, a rule-based fallback, a review queue |
+| Medical image triage | Minutes | A finding is missed or a patient is scared for nothing | A clinician in the flow, a record of model version per exam |
+| Recruiting filter | Hours | A qualified person is dropped and never finds out | Decision logs, bias tests, a way to contest |
+| Security alert triage | Seconds to minutes | An attack is dismissed as noise | The raw alert kept, sampling of what was dismissed |
+| Support chatbot | A few seconds to first token | The company promises something it doesn't offer | Source citations, handoff to a person, disclosure that it's AI |
+| Demand forecasting | Overnight batch | Too much or too little stock | Cheap compute, monitoring against actual sales |
 
-AI is reshaping the finance industry by providing innovative solutions to complex problems:
+The chatbot needs a GPU online all day, yours or a provider's. Demand forecasting runs fine on CPUs at 3 AM. Fraud, medical triage, and recruiting can hurt a specific person, and those need a paper trail. "We're doing AI" doesn't tell you which one you have.
 
-* **Fraud Detection**: AI algorithms can analyze transactional data in real-time to identify suspicious activity and potential fraud, helping institutions protect their customers and assets.
-* **Algorithmic Trading**: AI-driven trading algorithms use data analysis and machine learning to make split-second decisions and execute trades at high speeds, optimizing returns and managing risk.
-* **Risk Management**: AI helps financial institutions assess risk more accurately by analyzing historical data, market trends, and other factors. This can lead to better-informed lending and investment decisions.
-* **Customer Service**: AI chatbots and virtual assistants provide quick and efficient customer support, handling routine inquiries and freeing up human agents for more complex tasks.
+## Accuracy won't tell you if it works
 
-## AI in Transportation
+Take fraud. Say you process 1 million transactions a day and 0.1% are fraud, so 1,000. The model catches 99% of fraud and is right about 99% of legitimate transactions. That sounds excellent. Now count the alerts:
 
-The transportation industry is leveraging AI to improve efficiency, safety, and sustainability:
+```
+Fraud caught:            1,000 × 99%   =    990
+Legitimate but flagged:  999,000 × 1%  =  9,990
+Total alerts:                            10,980
 
-* **Autonomous Vehicles**: AI-powered self-driving cars have the potential to revolutionize transportation, reducing accidents and traffic congestion while providing greater mobility for the elderly and disabled.
-* **Traffic Management**: AI systems can analyze traffic data to optimize signal timings, reduce congestion, and improve traffic flow, making urban areas more efficient and sustainable.
-* **Logistics**: AI can optimize routes, schedules, and inventory management, reducing transportation costs and improving delivery times for goods.
+Alerts that are really fraud: 990 / 10,980 = 9%
+```
 
-## AI in Retail
+**Nine out of ten alerts are wrong**, with a "99% accurate" model. That happens whenever the event you're looking for is rare: fraud, intrusion, disease, equipment failure.
 
-AI is enhancing the retail experience for both businesses and consumers:
+This number sizes your system more than the model does. Somebody has to look at about 11,000 alerts a day. If the team can handle 500, the model needs a different threshold, or a second stage, or a cheap automatic check such as confirming with the customer by push notification. Ask for precision and recall at the threshold you'll use, and for the number of alerts per day. "Accuracy" hides both.
 
-* **Personalization**: AI-driven recommendation engines analyze customer data to provide personalized product suggestions, enhancing customer satisfaction and increasing sales.
-* **Inventory Management**: AI can predict demand patterns and optimize inventory levels, reducing overstocking and stockouts and improving supply chain efficiency.
-* **Customer Engagement**: AI chatbots offer customer support around the clock, answering questions and resolving issues quickly, leading to higher customer satisfaction.
+## Human review only works if it's designed
 
-## AI in Cybersecurity
+"A human reviews it" appears in almost every AI project, and often means a person clicking *approve* 400 times a day. For the review to count:
 
-AI is becoming an essential tool in the fight against cyber threats:
+- **The reviewer sees the evidence**, not just the score.
+- **The reviewer has time.** Divide alerts by people by hours before launch.
+- **The reviewer can disagree**, and the disagreement is recorded. If nobody has disagreed in a month, either the model is perfect or no one is reading.
+- **Somebody reviews what the model rejected.** A recruiting filter that drops good candidates never generates a complaint, because no one sees them. Sample the rejected pile.
 
-* **Threat Detection**: AI algorithms can analyze network traffic and user behavior to identify anomalies and potential attacks, allowing for a rapid response to security breaches.
-* **Malware Analysis**: AI-powered systems can detect and analyze new malware strains, providing insights into their behavior and potential impact.
-* **Security Automation**: AI can automate routine security tasks such as patch management and vulnerability scanning, freeing up cybersecurity professionals to focus on more strategic challenges.
+## What to log
 
-## AI in Education
+When someone asks "why did the system decide that?" six months later, the answer depends on what was stored on the day. For each decision that affects a person, record:
 
-AI is transforming the education sector by offering personalized and efficient learning experiences:
+- Model name, version, and prompt or configuration version
+- The input, or a reference to it if it contains personal data
+- The output and the score
+- The threshold in use at that moment
+- Who reviewed it, when, and what they decided
 
-* **Personalized Learning**: AI-powered adaptive learning platforms tailor educational content to individual students' needs and learning styles, enhancing engagement and retention.
-* **Grading Automation**: AI can grade assignments and exams, providing instant feedback to students and reducing the workload for teachers.
-* **Administrative Efficiency**: AI streamlines administrative tasks such as scheduling and student record management, allowing educators to focus on teaching.
+Personal data in these logs is still personal data. Set access control and a retention period, and decide how a deletion request reaches this store. Logging everything forever solves the audit and creates a privacy problem.
 
-## Ethical and Legal Implications of AI
+## What the EU AI Act requires, and when
 
-As AI becomes more integrated into various aspects of society, ethical and legal challenges arise that must be addressed to ensure responsible and fair AI deployment:
+The law applies if you place an AI system on the EU market or if its output is used in the EU, even when the company is elsewhere. Obligations depend on the use, not on the technology. The dates changed in July 2026, when the Digital Omnibus (Regulation 2026/1744) postponed the high-risk rules:
 
-* **Algorithmic Bias**: AI systems can inadvertently perpetuate bias if trained on unrepresentative data. It's crucial to develop diverse and inclusive datasets and continuously monitor AI models for bias.
-* **Data Privacy**: AI relies on vast amounts of data, raising concerns about how data is collected, stored, and used. Organizations must prioritize data protection and adhere to privacy regulations.
-* **Transparency and Explainability**: AI systems should be transparent and explainable, allowing users to understand how decisions are made and enabling oversight and accountability.
-* **Accountability and Responsibility**: AI developers and organizations must take responsibility for the outcomes of AI systems, ensuring they are used ethically and do not cause harm.
+| Date | What applies |
+|------|--------------|
+| February 2, 2025 | Prohibited practices and AI literacy |
+| August 2, 2025 | Rules for general-purpose model providers |
+| August 2, 2026 | Transparency: tell people they're talking to an AI, label deepfakes |
+| December 2, 2026 | End of the grace period for marking synthetic content, for generative systems already on the market before August 2026 |
+| **December 2, 2027** | High-risk uses listed in Annex III |
+| August 2, 2028 | High-risk AI inside regulated products, such as medical devices |
 
-## Conclusion
+Applied to the table from the beginning:
 
-AI's impact across industries is transformative, presenting exciting opportunities and challenges. By exploring the practical applications of AI in healthcare, finance, transportation, retail, cybersecurity, and education, you gain a deeper understanding of its potential and the responsibilities that come with its deployment.
+- **Recruiting filter:** high-risk. So are credit scoring, life and health insurance pricing, and grading or admissions in education.
+- **Fraud detection:** Annex III explicitly leaves it out of the credit scoring item.
+- **Medical imaging:** usually high-risk through the medical device rules, with the 2028 date.
+- **Support chatbot:** transparency obligations, already in force.
+- **Demand forecasting:** no specific obligation in most cases.
 
-As we continue our journey in AI learning, it's important to stay informed about the ethical and legal implications of AI to ensure that its development and deployment benefit society as a whole.
+For high-risk systems, the company **using** the system has duties too, not only the one that built it. It must assign human oversight to people with the competence and authority to do it, keep the automatic logs for at least six months, tell workers before using the system on them, and inform the people affected by its decisions.
+
+December 2027 looks far away. The logs, the review process, and the model inventory take longer to build than the model did, and they're useful even where the law doesn't apply.
+
+## Five questions before you approve the project
+
+1. What happens to a specific person when the model is wrong?
+2. How many alerts or decisions per day, and who looks at them?
+3. What does the system do when the model is down?
+4. Can we reconstruct a decision from six months ago?
+5. Does the use fall under Annex III, and does it reach anyone in the EU?
+
+If nobody can answer the first one, the project isn't ready for infrastructure yet.
+
+For the platform side, see [monitoring and observability for AI](/monitoring-and-observability-for-ai/) and [security for AI](/security-for-ai-threats-your-firewall-wont-catch/).
+
+## Sources
+
+- [EU AI Act timeline after the Digital Omnibus](https://www.dpcert.org/en/learn/guides/eu-ai-act-deadlines)
+- [Annex III: high-risk uses](https://artificialintelligenceact.eu/annex/3/)
+- [Article 26: obligations of deployers](https://artificialintelligenceact.eu/article/26/)
+- [Article 50: transparency](https://artificialintelligenceact.eu/article/50/)
