@@ -21,7 +21,7 @@
 
   <rect x="120" y="135" width="360" height="80" rx="10" fill="#d5e8d4" stroke="#82b366" stroke-width="2"/>
   <text x="300" y="160" text-anchor="middle" font-weight="bold" font-size="13" fill="#2d5a1b">PTU (Primary)</text>
-  <text x="300" y="178" text-anchor="middle" font-size="10" fill="#555">Guaranteed latency, fixed throughput</text>
+  <text x="300" y="178" text-anchor="middle" font-size="10" fill="#555">Consistent latency, fixed throughput</text>
   <text x="300" y="193" text-anchor="middle" font-size="10" fill="#555">Handles baseline load</text>
 
   <line x1="300" y1="215" x2="300" y2="250" stroke="#d6b656" stroke-width="1.5" stroke-dasharray="6,3" marker-end="url(#arrow-orange)"/>
@@ -29,7 +29,7 @@
 
   <rect x="120" y="255" width="360" height="55" rx="10" fill="#fff2cc" stroke="#d6b656" stroke-width="2"/>
   <text x="300" y="278" text-anchor="middle" font-weight="bold" font-size="13" fill="#7a5900">PAYGO (Spillover)</text>
-  <text x="300" y="296" text-anchor="middle" font-size="10" fill="#555">Absorbs spikes, no capacity ceiling</text>
+  <text x="300" y="296" text-anchor="middle" font-size="10" fill="#555">Absorbs spikes, up to TPM quota</text>
 
   <rect x="15" y="140" width="85" height="30" rx="4" fill="#d5e8d4" stroke="#82b366" stroke-width="1"/>
   <text x="57" y="159" text-anchor="middle" font-size="9" fill="#2d5a1b">~70-85% load</text>

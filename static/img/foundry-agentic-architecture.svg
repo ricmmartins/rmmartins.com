@@ -12,7 +12,7 @@
   <rect x="40" y="55" width="720" height="70" rx="10" fill="#dae8fc" stroke="#6c8ebf" stroke-width="1.5" filter="url(#shadow)"/>
   <text x="60" y="78" font-size="11" font-weight="600" fill="#6c8ebf">LAYER 1</text>
   <text x="60" y="96" font-size="14" font-weight="600" fill="#1e293b">Orchestration agent</text>
-  <text x="300" y="88" font-size="12" fill="#475569">GPT-5.x  |  Coordinates sub-agents  |  Maintains state  |  Tool-calling router</text>
+  <text x="300" y="88" font-size="12" fill="#475569">GPT-6.x  |  Coordinates sub-agents  |  Maintains state  |  Tool-calling router</text>
   <text x="300" y="106" font-size="11" fill="#64748b">Decides which specialized agent handles each sub-task</text>
 
   <!-- Arrows L1 to L2: lines + triangles -->
@@ -30,15 +30,15 @@
 
   <rect x="260" y="165" width="150" height="50" rx="6" fill="#fff" stroke="#82b366" stroke-width="1"/>
   <text x="335" y="185" text-anchor="middle" font-size="11" font-weight="600" fill="#1e293b">Data extraction</text>
-  <text x="335" y="200" text-anchor="middle" font-size="10" fill="#64748b">Phi-4</text>
+  <text x="335" y="200" text-anchor="middle" font-size="10" fill="#64748b">Small model</text>
 
   <rect x="425" y="165" width="150" height="50" rx="6" fill="#fff" stroke="#82b366" stroke-width="1"/>
   <text x="500" y="185" text-anchor="middle" font-size="11" font-weight="600" fill="#1e293b">Compliance</text>
-  <text x="500" y="200" text-anchor="middle" font-size="10" fill="#64748b">GPT-4.1</text>
+  <text x="500" y="200" text-anchor="middle" font-size="10" fill="#64748b">Reasoning model</text>
 
   <rect x="590" y="165" width="150" height="50" rx="6" fill="#fff" stroke="#82b366" stroke-width="1"/>
   <text x="665" y="185" text-anchor="middle" font-size="11" font-weight="600" fill="#1e293b">UX / Content</text>
-  <text x="665" y="200" text-anchor="middle" font-size="10" fill="#64748b">GPT-5</text>
+  <text x="665" y="200" text-anchor="middle" font-size="10" fill="#64748b">Mid-size model</text>
 
   <!-- Arrows L2 to L3 -->
   <line x1="335" y1="230" x2="335" y2="247" stroke="#6c8ebf" stroke-width="2"/>
@@ -65,7 +65,7 @@
   <!-- Layer 4: Models -->
   <rect x="40" y="340" width="720" height="70" rx="10" fill="#e8f0fe" stroke="#4285f4" stroke-width="1.5" filter="url(#shadow)"/>
   <text x="60" y="363" font-size="11" font-weight="600" fill="#4285f4">LAYER 4</text>
-  <text x="60" y="381" font-size="14" font-weight="600" fill="#1e293b">Azure AI Foundry models</text>
+  <text x="60" y="381" font-size="14" font-weight="600" fill="#1e293b">Microsoft Foundry models</text>
 
   <rect x="260" y="355" width="120" height="40" rx="6" fill="#d5e8d4" stroke="#82b366" stroke-width="1"/>
   <text x="320" y="375" text-anchor="middle" font-size="11" font-weight="600" fill="#1e293b">PTU Region A</text>

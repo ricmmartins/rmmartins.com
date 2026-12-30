@@ -1,9 +1,9 @@
 ---
-title: "Azure AI Foundry: from zero to production"
+title: "Microsoft Foundry (formerly Azure AI Foundry): from zero to production"
 slug: azure-ai-foundry-zero-to-production
 aliases:
   - /azure-ai-foundry-zero-to-production/
-description: "What I cover when a customer asks how to go from playground to production with Azure AI Foundry: model selection, Standard vs Priority vs PTU, spillover architecture, APIM as AI Gateway, and production checklist."
+description: "What I cover when a customer asks how to go from playground to production with Microsoft Foundry (formerly Azure AI Foundry): model selection, Standard vs Priority vs PTU, spillover architecture, APIM as AI Gateway, and production checklist."
 date: 2026-07-30
 categories:
   - Azure
@@ -20,13 +20,11 @@ tags:
 translationKey: "azure-ai-foundry-do-zero-a-producao"
 ---
 
-# Azure AI Foundry: from zero to production
-
 *What I cover when a customer asks "we want to build AI applications on Azure, where do we start?"*
 
-> **TL;DR:** Azure AI Foundry is the unified platform for building AI apps on Azure. Start with Standard PAYGO, use Priority Processing selectively when latency matters but traffic is bursty, and move predictable baseline traffic to PTU when utilization exceeds 60-70%. Use [ptucalc.com](https://ptucalc.com) to model your costs before committing.
+> **TL;DR:** Microsoft Foundry, the new name for Azure AI Foundry, is the unified platform for building AI apps on Azure. Start with Standard PAYGO, use Priority Processing selectively when latency matters but traffic is bursty, and move predictable baseline traffic to PTU when you need consistent latency or when the break-even math works. Use [ptucalc.com](https://ptucalc.com) to model your costs before committing.
 
-*This guide is for engineering teams moving from prototype to production on Azure AI Foundry. If you're still evaluating whether Foundry is the right platform, start at [ai.azure.com](https://ai.azure.com).*
+*This guide is for engineering teams moving from prototype to production on Microsoft Foundry. If you're still evaluating whether Foundry is the right platform, start at [ai.azure.com](https://ai.azure.com).*
 
 ---
 
@@ -36,12 +34,12 @@ A few weeks ago, I had a conversation with a customer's engineering team that wa
 
 That conversation became a workshop, then a deck, and now this guide. The questions they asked are the same ones I hear from every team making this jump.
 
-## What is Azure AI Foundry?
+## What is Microsoft Foundry?
 
-[Azure AI Foundry](https://ai.azure.com) is the unified platform for building, deploying, and operating AI applications on Azure. Think of it as the control plane for everything AI in your Azure environment:
+[Microsoft Foundry](https://ai.azure.com), previously called Azure AI Foundry, is the unified platform for building, deploying, and operating AI applications on Azure. Think of it as the control plane for everything AI in your Azure environment:
 
 - Model Catalog: 1,900+ models (OpenAI, Meta Llama, Mistral, Cohere, Phi, others)
-- Prompt Engineering: playground, prompt flow, evaluation tools
+- Prompt Engineering: playground and evaluation tools. Prompt flow retires on April 20, 2027, so don't start new projects on it. The recommended path is Microsoft Agent Framework
 - Deployment Options: Standard and Priority pay-per-token processing, Provisioned Throughput (PTU), Global/Data Zone routing
 - Safety and Governance: content filters, red teaming tools, model monitoring
 - Agent Framework: multi-step AI agents with tool-calling, code interpreter, file search
@@ -54,32 +52,43 @@ Every team building on Foundry hits the same questions in roughly the same order
 
 ### 1. Model selection
 
-The model landscape in mid-2026:
+The model landscape in December 2026:
 
 | Model | Best for | Trade-off |
 |-------|----------|-----------|
-| **GPT-5.x** | Orchestration, complex reasoning, multi-step agents | Highest capability, highest cost |
-| **GPT-5-mini** | Fast tasks, classification, summarization | 90% of GPT-5 quality at 20% of cost |
-| **GPT-4.1** | Legacy workloads (deprecating) | Stable but being superseded |
-| **Phi-4** | Edge deployment, fine-tuning, embedding | Small, fast, cheap, customizable |
-| **Llama 3.x** | Open-weight flexibility, on-prem requirements | Full control, self-managed |
+| **GPT-6.x (astra, sol)** | Orchestration, complex reasoning, multi-step agents | Highest capability, highest cost |
+| **gpt-5.4** | Same role, when you don't have GPT-6 quota (some tiers need a request) | Retires in September 2027 |
+| **gpt-5.4-mini, gpt-6-luna** | Classification, extraction, summarization | Cheaper per token. Validate quality with your data |
+| **GPT-4o, GPT-4.1** | Only what's already running | Retire on April 14, 2027 (gpt-4o 2024-05-13 goes earlier, on January 14) |
+| **Open-weight (Llama, Mistral, Phi)** | Fine-tuning, on-prem, control over the runtime | You operate the GPU. On serverless, check the date: Phi-4 retires on January 17, 2027 and Llama 3.3 70B on February 3 |
 
-**My recommendation for agentic workloads:** GPT-5.x for the orchestrator (best tool-calling accuracy), GPT-5-mini for sub-tasks (classification, extraction, formatting), and Phi-4 or fine-tuned models for domain-specific components.
+**My recommendation for agentic workloads:** a large model for the orchestrator, a small one for sub-tasks (classification, extraction, formatting), and fine-tuning only where the small model fails your tests. On GPT-6 models, use the Responses API. Some of them don't accept function tools on Chat Completions, and others only accept them with `reasoning_effort` set to `none`.
 
 ### 2. Model lifecycle
 
-Every model in Foundry follows a lifecycle: Preview, GA, Legacy, Deprecated, Retired.
+A Foundry model moves through Preview, GA, Legacy, Deprecated, and Retired. Not every model goes through every stage.
 
 What matters in practice:
-- GA lasts roughly 18 months. Sounds like a lot, but it goes fast when you have a system in production.
+- GA comes with a published retirement date. gpt-5.4 launched in March 2026 and retires in September 2027. Work from the model's date, not from an average.
 - Legacy means a replacement is available. Start planning migration.
-- Deprecated gives you about 90 days to migrate. After that, the API returns 410 Gone and your system stops.
+- Deprecated closes the model to new customers. Existing users keep it until the retirement date.
+- Retired is the end. The API returns 410 Gone and your system stops.
 
-The critical detail: if you use Provisioned Throughput (PTU), model migration is NOT automatic. You must do it manually: plan a maintenance window, test the new model with existing prompts, validate quality, and swap. Standard/Global Standard deployments auto-upgrade, but you don't control when.
+The critical detail: on Provisioned Throughput (PTU), model migration is NOT automatic. You choose between updating the same deployment, which takes 20 to 30 minutes with no downtime, or bringing up the new model next to it and shifting traffic gradually. The second is safer when there's capacity, because you can roll back.
+
+On Standard and Global Standard, the deployment's `versionUpgradeOption` property decides:
+
+| Value | What happens |
+|---|---|
+| `OnceNewDefaultVersionAvailable` | Upgrades when a new default version ships |
+| `OnceCurrentVersionExpired` | Upgrades only when the current version retires |
+| `NoAutoUpgrade` | Never upgrades. At retirement, the deployment stops working |
+
+For production, `OnceCurrentVersionExpired` is a good default: the version doesn't change behind your back and, if the team misses the deadline, the system stays up. Check what you have configured today.
 
 My recommendation: create a model governance process. Monitor Azure Updates, maintain automated quality tests per model, and start migration planning at least 60 days before retirement.
 
-![Model lifecycle in Azure AI Foundry](/img/foundry-model-lifecycle.svg)
+![Model lifecycle in Microsoft Foundry](/img/foundry-model-lifecycle.svg)
 
 ### 3. Deployment type: Standard, Priority, or PTU
 
@@ -98,15 +107,15 @@ Most teams overthink this. The rule is simple:
 - You want model-specific latency targets without reserving PTU capacity
 
 **Move to PTU (Provisioned Throughput Units)** when:
-- Sustained utilization exceeds 60-70% of equivalent PTU capacity
-- You need guaranteed latency (no noisy-neighbor throttling)
-- You're running production workloads with predictable patterns
+- You need consistent latency and capacity of your own
+- Production traffic is predictable
+- Average utilization pays for the reservation (the math is in section 6)
 
 ### 4. Where Priority Processing fits
 
 [Priority Processing](https://learn.microsoft.com/en-us/azure/foundry/openai/concepts/priority-processing) is the middle ground between Standard PAYGO and PTU. It keeps pay-per-token billing and requires no reservation, but eligible requests are handled by a priority service tier with a defined, model-specific latency target. You can enable it for an entire Global Standard or US Data Zone Standard deployment, or select it per request with `service_tier: "priority"`.
 
-The benefit is simple: more consistent low latency for interactive agents, copilots, and other time-sensitive paths without paying for dedicated capacity during idle periods. A useful pattern is to reserve Priority Processing for requests users are actively waiting on, while background summarization, extraction, and evaluation stay on Standard. For predictable steady-state traffic, PTU is still the stronger economic and capacity choice.
+The benefit is simple: more consistent low latency for interactive agents, copilots, and other time-sensitive paths without paying for dedicated capacity during idle periods. A useful pattern is to reserve Priority Processing for requests users are actively waiting on, while background summarization, extraction, and evaluation stay on Standard. For predictable steady-state traffic, PTU is still the stronger capacity choice, and the cheaper one if average utilization is high.
 
 Priority is not reserved capacity. Azure can process a request on the Standard tier during peak demand, for long-context requests on certain models, or when traffic increases by more than 50% tokens per minute in under 15 minutes. When that happens, the response reports `service_tier: "default"` and the request is billed at the Standard rate. Monitor `ServiceTierRequest` and `ServiceTierResponse` in Azure Monitor so you can see requested versus actual processing instead of assuming every request stayed on Priority.
 
@@ -114,25 +123,51 @@ Priority is not reserved capacity. Azure can process a request on the Standard t
 
 ### 5. How PTU actually works
 
-PTU is a token-bucket model. Each PTU reserves a fixed throughput in tokens per minute. The rate varies by model:
+Each PTU delivers a number of **input** tokens per minute. Output weighs more, and the weight depends on the model:
 
-- **GPT-5-mini**: ~3,500 TPM per PTU
-- **GPT-5**: varies by variant
-- **GPT-4.1**: 3,000 TPM per PTU (deprecating)
+| Model | Input TPM per PTU | 1 output token counts as |
+|---|---|---|
+| gpt-5.4 | 2,400 | 6 |
+| gpt-5.4-mini | 7,900 | 6 |
+| gpt-5-mini | 23,750 | 8 |
+| gpt-4.1 | 3,000 | 4 |
 
-So 100 PTUs of GPT-5-mini give you roughly 350,000 tokens/minute guaranteed. Go past that and the API returns 429. No queue, no wait. Hard cutoff.
+The sizing math looks like this:
+
+```
+Normalized TPM = input × (1 - cache rate) + output × weight
+PTUs = normalized TPM / input TPM per PTU
+```
+
+Example with gpt-5.4-mini: 600,000 input tokens per minute, half of them cached, and 60,000 output. That's 300,000 + 360,000 = 660,000 normalized TPM, or 84 PTUs. Round up to the model's increment, which is 5 on Global (minimum 15). That gives 85.
+
+The 100% cache discount applies to models before GPT-6. Check the table for the model you plan to use.
+
+Go past capacity and the API returns 429 right away, with `retry-after-ms` telling you how long to wait. There's no queue.
 
 ### 6. The cost math (this is where it gets interesting)
 
-| Tier | Price (reference Jul/2026) | Commitment |
-|------|---------------------------|------------|
-| On-Demand | ~$2/hour/PTU = $14,400/month | None |
-| Monthly Reserved | ~$0.72/hour/PTU = $5,184/month | 1 month |
-| Yearly Reserved | ~$0.60/hour/PTU = $4,320/month | 1 year |
+List price per PTU, in US dollars, East US 2, December 2026:
 
-The break-even: if sustained utilization is above 60-70% of your PTU capacity, monthly reservation already beats PAYGO.
+| Deployment type | Hourly | 1-month reservation | 1-year reservation |
+|---|---|---|---|
+| Global | $1.00 (~$730/month) | $260/month | $2,652/year (~$221/month) |
+| Data Zone | $1.10 (~$803/month) | $286/month | $2,916/year (~$243/month) |
+| Regional | $2.00 (~$1,460/month) | $286/month | $2,916/year (~$243/month) |
 
-> ⚠️ These are reference prices as of July 2026. EA/MCA negotiated rates may differ. Always validate against your specific agreement.
+Regional costs twice as much as Global by the hour, but the reservation is almost the same. And without a reservation, PTU is expensive.
+
+Now the break-even. One PTU of gpt-5.4-mini running at 100% all month processes about 346 million normalized tokens. On Global Standard, at $0.75 per million, that would cost about $260. So, on Global:
+
+- **Hourly ($730):** never breaks even with Standard.
+- **1-month reservation ($260):** breaks even near 100% average utilization.
+- **1-year reservation ($221):** breaks even near 85%.
+
+With gpt-5.4 and gpt-4.1 the result is practically the same. That's an average over 24 hours a day, seven days a week. A business-hours app doesn't get close. Caching helps the PTU side, because on Standard a cached token still costs 10% of the price.
+
+So at list price, you buy PTU for latency and capacity. Savings are a bonus for whoever keeps the deployment busy. Create the deployment before you buy the reservation: it's only a discount and doesn't guarantee capacity.
+
+> ⚠️ These are reference prices as of December 2026. EA/MCA negotiated rates may differ. Always validate against your specific agreement.
 
 I built [ptucalc.com](https://ptucalc.com) to help with exactly this calculation. It is open source. Plug in your usage patterns and it tells you the optimal tier and PTU count.
 
@@ -143,11 +178,13 @@ The pattern I recommend for production:
 ![Spillover Architecture](/img/foundry-spillover-architecture.svg)
 
 Configure your deployment with PTU as primary and PAYGO as spillover. You get:
-- Guaranteed latency for your baseline traffic (PTU)
-- No dropped requests during spikes (PAYGO absorbs overflow)
+- Consistent latency for your baseline traffic (PTU)
+- Fewer rejected requests during spikes (PAYGO absorbs overflow)
 - Cost optimization (PTU for steady-state, PAYGO only for peaks)
 
-You configure this at the deployment level in Foundry. No application code changes.
+You configure this on the deployment, with the `spilloverDeploymentName` property, or per request, with the `x-ms-spillover-deployment` header. The first option needs no code changes. Two conditions: the Standard deployment must live in the same Foundry resource and use the same model and version.
+
+PAYGO does have a ceiling, which is your TPM quota. Size that quota for the peak, or spillover returns 429 too. The `x-ms-spillover-from-deployment` header in the response tells you which requests spilled over.
 
 ## Part 2: production hardening
 
@@ -155,12 +192,12 @@ Everything above gets you running. The sections below get you running safely, at
 
 ## APIM as your AI Gateway
 
-For any production AI workload, I recommend putting Azure API Management (APIM) between your applications and the models. APIM acts as a centralized AI Gateway with six capabilities that Foundry alone does not provide:
+For any production AI workload, I recommend putting Azure API Management (APIM) between your applications and the models. APIM acts as a centralized AI Gateway with six capabilities in one place, in front of all your Foundry resources:
 
-- Load balancing: round-robin or weighted distribution across multiple PTU/PAYGO backends. Enables DR and capacity distribution across regions.
+- Load balancing: round-robin, weighted, or priority-based distribution across multiple PTU/PAYGO backends. Enables DR and capacity distribution across regions.
 - Rate limiting by token: unlike traditional rate limiting by request count, APIM counts actual tokens consumed. A request that uses 10,000 tokens weighs differently than one using 100. Much fairer for consumption control.
-- Circuit breaker: when a PTU backend returns 429, APIM automatically fails over to the next backend (another PTU or PAYGO). No client-side retry needed.
-- Semantic caching: caches responses by semantic similarity of the prompt. If someone asked something similar in the last N minutes, it returns from cache. Reduces cost and latency for recurring questions.
+- Circuit breaker: you configure the rule on the backend (for example, trip on 429 and honor `Retry-After`) and put the backends in a pool with priorities. With the circuit open, traffic goes to the next group. The request that got the 429 isn't replayed by itself, so add a `retry` policy. The Consumption tier doesn't support circuit breakers.
+- Semantic caching: caches responses by semantic similarity of the prompt. If someone asked something similar in the last N minutes, it returns from cache. Reduces cost and latency for recurring questions. Be careful with answers that depend on who's asking: partition the cache by user or tenant with `vary-by`, or one customer can get another's answer.
 - Token tracking: consumption metrics per app, per team, per user. Emits to Azure Monitor. Essential for chargeback when multiple teams share the same models.
 - Content safety: gateway-level policies that block malicious inputs before they reach the model. Defense in depth on top of Foundry's content filters.
 
@@ -172,10 +209,10 @@ The pattern: your applications and agents call APIM, not the model directly. API
 
 For teams building multi-agent systems, this is the reference architecture I recommend:
 
-1. Orchestration layer: a primary agent (typically using the best tool-calling model available, today GPT-5.x) that coordinates sub-agents, maintains conversation state, and decides the next action.
-2. Specialized agents layer: each agent optimized for a specific task using the right model. A data extraction agent on Phi-4, a compliance agent on GPT-4.1, a UX agent on GPT-5. Different models for different tasks, optimizing both cost and quality.
+1. Orchestration layer: a primary agent (typically using the best tool-calling model available, today the GPT-6 line) that coordinates sub-agents, maintains conversation state, and decides the next action.
+2. Specialized agents layer: each agent optimized for a specific task using the right model. Data extraction on a small model, compliance on a reasoning model, UX on a mid-size one. Different models for different tasks, optimizing both cost and quality.
 3. Gateway layer (APIM): sits between agents and models. Each agent has different rate limits, routes to different models, and the circuit breaker protects against throttling. This is where you centralize governance.
-4. Models layer (Foundry): multiple deployments with PTU for base load and PAYGO for burst. Multi-region for DR. Spillover happens automatically via APIM routing.
+4. Models layer (Foundry): multiple deployments with PTU for base load and PAYGO for burst. Multi-region for DR. Native spillover covers overflow inside the same resource. APIM covers switching between resources and regions. Pick one owner for each case, or both will try to handle the same 429.
 
 ![Agentic reference architecture: 4 layers](/img/foundry-agentic-architecture.svg)
 
@@ -191,12 +228,14 @@ These are mistakes I see repeatedly in production. Most of them seem obvious onc
 |---|---|---|
 | API keys in code | Managed Identity + Key Vault | Credential leak, billing attack |
 | One endpoint for everything | APIM Gateway + per-app routing | Noisy neighbor, no visibility |
-| Provision for peak | Spillover (PTU base + PAYGO burst) | 60%+ idle capacity, waste |
+| Provision for peak | Spillover (PTU base + PAYGO burst) | Idle capacity outside the peak |
 | Ignore model lifecycle | Test pipeline + migration plan | 410 Gone in production, outage |
-| Default max_tokens (4096) | Calculate max_tokens per use case | Inflated PTU utilization, capacity waste |
+| max_tokens too high or missing | Calculate max_tokens per use case | Fewer concurrent requests on PTU |
 | Retry without backoff | Exponential backoff + jitter | Retry storm, cascading 429s |
 
-The max_tokens one is subtle: Azure calculates PTU utilization based on input tokens PLUS reserved max_tokens, even if the actual response uses fewer. If you set max_tokens to 4096 but your typical response is 200 tokens, you are wasting capacity. [ptucalc.com](https://ptucalc.com) has a specific tool for this.
+The max_tokens one is subtle. When a request arrives, Azure estimates its cost from input tokens PLUS the `max_tokens` you asked for. When it finishes, Azure corrects that with the real value. You get the difference back, but only at the end. While the response is being generated, a limit of 4,096 for a typical 200-token answer holds capacity nobody is using and triggers 429s early. [ptucalc.com](https://ptucalc.com) helps with sizing.
+
+On reasoning models the parameter is `max_completion_tokens` and it includes reasoning tokens. Set it too tight and the answer gets cut before it starts.
 
 ## Production checklist
 
@@ -232,15 +271,16 @@ Things I check before any customer goes live:
 - [ ] Budget alerts configured
 - [ ] Chargeback tags for multi-team environments
 - [ ] PTU utilization monitoring (target: 70-85%)
-- [ ] max_tokens tuned per use case (not default 4096)
+- [ ] max_tokens tuned per use case (with headroom for reasoning)
 - [ ] Regular review cadence (monthly) for tier optimization
 
 ### Model governance
 - [ ] Model lifecycle monitoring (Azure Updates subscription)
 - [ ] Automated quality tests per model version
 - [ ] Migration plan documented (60+ days before retirement)
-- [ ] PTU migration runbook (manual swap required)
-- [ ] Semantic caching configured in APIM for recurring queries
+- [ ] `versionUpgradeOption` set on purpose in every Standard deployment
+- [ ] PTU migration runbook (it isn't automatic)
+- [ ] Semantic caching in APIM only where the answer doesn't depend on the user
 
 ## The typical progression
 
@@ -254,24 +294,26 @@ Don't skip steps. Each phase teaches you something about your workload that info
 
 1. Open the [Foundry Playground](https://ai.azure.com) and test models against your actual use cases
 2. Model your costs with [ptucalc.com](https://ptucalc.com) before committing to PTU
-3. Deploy with spillover from day one. It costs nothing extra when PTU handles the load, but saves you when spikes hit
+3. If you use PTU, turn on spillover from day one. It costs nothing extra when PTU handles the load, but saves you when spikes hit
 4. Set up monitoring early. You cannot optimize what you cannot measure
 
 ---
 
 ## Next steps
 
-1. **Deploy a model in Foundry.** Pick GPT-4o on PAYGO, wire it to a single endpoint, and run a test prompt through the REST API. Time: 20 minutes.
-2. **Run ptucalc against your traffic.** Export your token consumption from Azure Monitor and model the break-even point. If you're above 60% sustained utilization, PTU likely pays for itself.
-3. **Add APIM in front.** Even in dev. Configure a single policy with token-rate-limit and emit-token-metric. This gives you observability and a retry layer from day one.
+1. **Deploy a model in Foundry.** Pick gpt-5.4-mini on PAYGO, wire it to a single endpoint, and run a test prompt through the REST API. Time: 20 minutes.
+2. **Run ptucalc against your traffic.** Export your token consumption from Azure Monitor and model the break-even point with the month's average utilization, not the peak.
+3. **Add APIM in front.** Even in dev. Configure a single policy with token-rate-limit and emit-token-metric. This gives you per-app limits and observability from day one. Retry is a separate policy.
 
 ---
 
 **Resources:**
-- [Azure AI Foundry](https://ai.azure.com)
+- [Microsoft Foundry](https://ai.azure.com)
 - [Priority Processing documentation](https://learn.microsoft.com/en-us/azure/foundry/openai/concepts/priority-processing)
 - [PTU Calculator](https://ptucalc.com)
-- [Foundry Documentation](https://learn.microsoft.com/en-us/azure/ai-studio/)
+- [Foundry Documentation](https://learn.microsoft.com/azure/foundry/)
+- [Model retirement dates](https://learn.microsoft.com/azure/foundry/openai/concepts/model-retirement-schedule)
+- [Spillover for provisioned deployments](https://learn.microsoft.com/azure/foundry/openai/how-to/spillover-traffic-management)
 - [Well-Architected Framework for AI](https://learn.microsoft.com/en-us/azure/well-architected/ai/)
 
 ---

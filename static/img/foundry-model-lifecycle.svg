@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 280" font-family="Segoe UI, system-ui, sans-serif">
   <rect width="800" height="280" fill="#f8fafc" rx="12"/>
-  <text x="400" y="32" text-anchor="middle" font-size="18" font-weight="600" fill="#1e293b">Model lifecycle in Azure AI Foundry</text>
+  <text x="400" y="32" text-anchor="middle" font-size="18" font-weight="600" fill="#1e293b">Model lifecycle in Microsoft Foundry</text>
 
   <!-- Timeline bar -->
   <line x1="60" y1="100" x2="740" y2="100" stroke="#cbd5e1" stroke-width="3" stroke-linecap="round"/>
@@ -14,7 +14,7 @@
   <!-- GA -->
   <circle cx="270" cy="100" r="14" fill="#d5e8d4" stroke="#82b366" stroke-width="2"/>
   <text x="270" y="80" text-anchor="middle" font-size="13" font-weight="600" fill="#82b366">GA</text>
-  <text x="270" y="135" text-anchor="middle" font-size="10" fill="#64748b">~18 months</text>
+  <text x="270" y="135" text-anchor="middle" font-size="10" fill="#64748b">End date published</text>
   <text x="270" y="148" text-anchor="middle" font-size="10" fill="#64748b">Production ready</text>
 
   <!-- Legacy -->
@@ -26,8 +26,8 @@
   <!-- Deprecated -->
   <circle cx="570" cy="100" r="14" fill="#f8cecc" stroke="#b85450" stroke-width="2"/>
   <text x="570" y="80" text-anchor="middle" font-size="13" font-weight="600" fill="#b85450">Deprecated</text>
-  <text x="570" y="135" text-anchor="middle" font-size="10" fill="#64748b">~90 days left</text>
-  <text x="570" y="148" text-anchor="middle" font-size="10" fill="#64748b">Migrate NOW</text>
+  <text x="570" y="135" text-anchor="middle" font-size="10" fill="#64748b">No new customers</text>
+  <text x="570" y="148" text-anchor="middle" font-size="10" fill="#64748b">Finish migration</text>
 
   <!-- Retired -->
   <circle cx="700" cy="100" r="14" fill="#666" stroke="#333" stroke-width="2"/>
@@ -50,6 +50,6 @@
   <!-- Warning box -->
   <rect x="120" y="185" width="560" height="70" rx="8" fill="#fef3c7" stroke="#d97706" stroke-width="1.5"/>
   <text x="150" y="210" font-size="13" font-weight="600" fill="#92400e">&#9888; PTU deployments do NOT auto-upgrade</text>
-  <text x="150" y="230" font-size="11" fill="#78350f">Standard/Global Standard auto-upgrade. PTU requires manual migration:</text>
-  <text x="150" y="246" font-size="11" fill="#78350f">test with existing prompts, validate quality, swap deployment.</text>
+  <text x="150" y="230" font-size="11" fill="#78350f">On Standard, versionUpgradeOption decides. PTU requires manual migration:</text>
+  <text x="150" y="246" font-size="11" fill="#78350f">test with existing prompts, validate quality, shift traffic.</text>
 </svg>
