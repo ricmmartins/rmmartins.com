@@ -17,7 +17,7 @@ tags:
 
 This is incident 2 of a series of five. You get a broken application, investigate it, and fix it. A script checks the result.
 
-All you need is Python 3. No GPU, Docker, or cloud account. A fake API runs on your computer and rejects requests much like an Azure OpenAI deployment does.
+All you need is Python 3. No GPU, Docker, or cloud account. A simulated API runs on your computer and rejects requests much like an Azure OpenAI deployment does.
 
 **Time:** 20 to 30 minutes. **Level:** you can read and change a short Python script.
 
@@ -44,7 +44,7 @@ Read the scripts before you run them. The server only listens on `127.0.0.1` and
 |---|---|
 | `app.py` | The broken application. The only file you change |
 | `client.py` | Mimics the OpenAI SDK's automatic retries |
-| `server.py` | The fake API, limited to 300 requests per minute (RPM) |
+| `server.py` | The simulated API, limited to 300 requests per minute (RPM) |
 | `check.py` | Checks your fix |
 
 After about 30 seconds you get a summary. It starts like this:
@@ -151,7 +151,7 @@ def run_batch(client, results):
 python3 check.py
 ```
 
-The total lands near 112. You still see a few 429s between seconds 14 and 20, because the fake API lowers the limit on purpose there. The retries absorb it and everyone gets an answer.
+The total lands near 112. You still see a few 429s between seconds 14 and 20, because the simulated API lowers the limit on purpose there. The retries absorb it and everyone gets an answer.
 
 </details>
 

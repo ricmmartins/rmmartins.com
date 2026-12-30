@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Incident 1: GPU pod stuck in Pending.
-# Creates a disposable kind cluster and pretends one node has a GPU.
+# Creates a disposable kind cluster and simulates a GPU on one node.
 set -euo pipefail
 
 CLUSTER=incident-01
