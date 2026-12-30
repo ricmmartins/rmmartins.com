@@ -156,3 +156,5 @@ The lab simplifies a lot. A real server also has fragmentation and temporary com
 To clean up, delete the `incident-04` folder.
 
 For out of memory during training, see the [troubleshooting playbook](/troubleshooting-playbook-incidents-that-will-wake-you-at-2am/). The previous lab is the [broken GPU driver](/incident-03-broken-gpu-driver/).
+
+*The scenario is fictional, but the type of problem is real.*

@@ -165,3 +165,5 @@ To clean up, delete the `incident-05` folder.
 3. [Broken GPU driver](/incident-03-broken-gpu-driver/)
 4. [CUDA out of memory](/incident-04-cuda-out-of-memory/)
 5. P99 latency, this one
+
+*The scenario is fictional, but the type of problem is real.*

@@ -158,3 +158,5 @@ You still need step 3. Without it, the node breaks on the next reboot.
 Package names and driver installation methods vary. This node uses Ubuntu with DKMS. On AKS or with the Azure driver extension, another tool handles this.
 
 A similar case, where the new kernel already booted without a driver, is in the [troubleshooting playbook](/troubleshooting-playbook-incidents-that-will-wake-you-at-2am/). The previous lab is the [Azure OpenAI 429](/incident-02-azure-openai-429/).
+
+*The scenario is fictional, but the type of problem is real.*

@@ -170,3 +170,5 @@ The lab simplifies two things. It only limits requests, and the real service als
 To clean up, delete the `incident-02` folder.
 
 Diagnosis on a real deployment is in the [troubleshooting playbook](/troubleshooting-playbook-incidents-that-will-wake-you-at-2am/). For limits, regions, and PTU, see [Azure OpenAI in production](/azure-openai-in-production-tokens-throughput-and-high-availability/). The previous lab is the [GPU pod stuck in Pending](/incident-01-gpu-pod-pending/).
+
+*The scenario is fictional, but the type of problem is real.*

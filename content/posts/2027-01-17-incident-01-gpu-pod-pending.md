@@ -169,3 +169,5 @@ To delete the environment:
 ```
 
 For the other failures you are likely to meet, see the [troubleshooting playbook](/troubleshooting-playbook-incidents-that-will-wake-you-at-2am/).
+
+*The scenario is fictional, but the type of problem is real.*
